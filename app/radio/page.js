@@ -2,6 +2,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
+import { musicUrl } from '../../lib/music'
 import { imagePublicUrl } from '../../lib/shared'
 import TrackList from '../../components/TrackList'
 import TrackMenu from '../../components/TrackMenu'
@@ -10,8 +11,6 @@ import { usePlayer } from '../../components/PlayerProvider'
 import { buildRadioPools, takeNextBatch } from '../../lib/radioPool'
 import { useLanguage } from '../../components/LanguageProvider'
 
-// Hvor længe et afspilningslink er gyldigt (6 timer)
-const SIGNED_URL_SECONDS = 60 * 60 * 6
 // Antal numre, der lægges i kanalen ad gangen (hver portion får sine egne afspilningslinks)
 const BATCH_SIZE = 40
 // Maks. antal numre, der overvejes i alt (radioen vælger blandt dem)
@@ -60,15 +59,8 @@ function RadioContent() {
 
   // Henter afspilningslinks til en række numre og gør dem klar til afspilleren
   async function prepareTracks(rows) {
-    const urlByPath = {}
-    const { data: signed } = await supabase.storage
-      .from('tracks')
-      .createSignedUrls(rows.map((row) => row.audio_path), SIGNED_URL_SECONDS)
-    for (const item of signed || []) {
-      if (item.signedUrl) urlByPath[item.path] = item.signedUrl
-    }
     return rows
-      .filter((tr) => urlByPath[tr.audio_path])
+      .filter((tr) => tr.audio_path)
       .map((tr) => ({
         id: tr.id,
         title: tr.title,
@@ -77,7 +69,7 @@ function RadioContent() {
         releaseId: tr.release_id,
         audioPath: tr.audio_path,
         coverUrl: imagePublicUrl(supabase, tr.releases?.cover_path),
-        url: urlByPath[tr.audio_path],
+        url: musicUrl(tr.audio_path),
       }))
   }
 

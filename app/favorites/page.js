@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { musicUrl } from '../../lib/music'
 import { imagePublicUrl } from '../../lib/shared'
 import { queueSignature, shuffle } from '../../lib/playerQueue'
 import { useDurations } from '../../lib/useDurations'
@@ -12,7 +13,6 @@ import EmptyState from '../../components/EmptyState'
 import { ListSkeleton } from '../../components/Skeletons'
 
 // Hvor længe et afspilningslink er gyldigt (6 timer)
-const SIGNED_URL_SECONDS = 60 * 60 * 6
 
 // Brugerens favoritter, nyeste først. Et nummer, man fjerner hjertet fra, bliver stående, til siden
 // åbnes igen — så et uheldigt tryk kan fortrydes med endnu et tryk.
@@ -40,16 +40,7 @@ export default function FavoritesPage() {
     }
     const list = (data || []).filter((row) => row.tracks).map((row) => row.tracks)
 
-    const urlByPath = {}
-    if (list.length > 0) {
-      const { data: signed } = await supabase.storage
-        .from('tracks')
-        .createSignedUrls(list.map((track) => track.audio_path), SIGNED_URL_SECONDS)
-      for (const s of signed || []) {
-        if (s.signedUrl) urlByPath[s.path] = s.signedUrl
-      }
-    }
-    setRows(list.map((track) => ({ ...track, url: urlByPath[track.audio_path] || null })))
+    setRows(list.map((track) => ({ ...track, url: musicUrl(track.audio_path) })))
     setLoading(false)
   }
 

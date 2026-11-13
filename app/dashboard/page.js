@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
+import { removeMusic, uploadMusic } from '../../lib/music'
 import {
   MAX_ARTISTS,
   MAX_IMAGE_MB,
@@ -279,9 +280,7 @@ export default function Dashboard() {
     setArtistError('')
     try {
       if (ownTracks.length > 0) {
-        const { error: removeError } = await supabase.storage
-          .from('tracks')
-          .remove(ownTracks.map((t) => t.audio_path))
+        const { error: removeError } = await removeMusic(supabase, ownTracks.map((t) => t.audio_path))
         if (removeError) throw removeError
       }
       const coverPaths = ownReleases.map((r) => r.cover_path).filter(Boolean)
@@ -428,9 +427,7 @@ export default function Dashboard() {
     setReleaseError('')
     try {
       if (own.length > 0) {
-        const { error: removeError } = await supabase.storage
-          .from('tracks')
-          .remove(own.map((t) => t.audio_path))
+        const { error: removeError } = await removeMusic(supabase, own.map((t) => t.audio_path))
         if (removeError) throw removeError
       }
       if (r.cover_path) {
@@ -506,7 +503,7 @@ export default function Dashboard() {
 
   async function deleteTrack(tr) {
     if (!(await confirm(t('dashboard.deleteConfirmTitled', { title: tr.title }), { label: t('common.delete'), danger: true }))) return
-    await supabase.storage.from('tracks').remove([tr.audio_path])
+    await removeMusic(supabase, [tr.audio_path])
     await supabase.from('tracks').delete().eq('id', tr.id)
     loadAll(session.user.id)
   }
@@ -534,7 +531,7 @@ export default function Dashboard() {
     if (!ok) return
     setReplacingTrackId(tr.id)
     const newPath = `${session.user.id}/${Date.now()}-replace-${safeFileName(file.name)}`
-    const { error: uploadErr } = await supabase.storage.from('tracks').upload(newPath, file)
+    const { error: uploadErr } = await uploadMusic(supabase, newPath, file)
     if (uploadErr) {
       setReplacingTrackId(null)
       setTrackUploadError(/maximum allowed size|too large|exceeded/i.test(uploadErr.message) ? tooBigMessage(file.size, t) : uploadErr.message)
@@ -546,13 +543,13 @@ export default function Dashboard() {
       .eq('id', tr.id)
       .select('id')
     if (updateErr || !updated || updated.length === 0) {
-      await supabase.storage.from('tracks').remove([newPath])
+      await removeMusic(supabase, [newPath])
       setReplacingTrackId(null)
       setTrackUploadError(updateErr?.message || t('common.somethingWrong'))
       return
     }
     // Den gamle fil er nu ikke i brug. Kan den ikke slettes, er det kun en overskydende fil og ikke en fejl for brugeren.
-    await supabase.storage.from('tracks').remove([oldPath])
+    await removeMusic(supabase, [oldPath])
     setReplacingTrackId(null)
     loadAll(session.user.id)
   }
@@ -561,7 +558,7 @@ export default function Dashboard() {
   // fjernes den uploadede fil igen. Bruges af upload af flere numre på én gang.
   async function uploadOneTrack(release, { file, title, artistId, slot }) {
     const path = `${session.user.id}/${Date.now()}-${slot}-${safeFileName(file.name)}`
-    const { error: uploadErr } = await supabase.storage.from('tracks').upload(path, file)
+    const { error: uploadErr } = await uploadMusic(supabase, path, file)
     if (uploadErr) {
       const message = /maximum allowed size|too large|exceeded/i.test(uploadErr.message)
         ? tooBigMessage(file.size, t)
@@ -576,7 +573,7 @@ export default function Dashboard() {
       artist_id: artistId || release.artist_id,
     })
     if (insertError) {
-      await supabase.storage.from('tracks').remove([path])
+      await removeMusic(supabase, [path])
       return { ok: false, message: insertError.message }
     }
     return { ok: true }

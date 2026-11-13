@@ -3,6 +3,7 @@ import { Suspense, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams, useSearchParams } from 'next/navigation'
 import { supabase } from '../../../lib/supabase'
+import { musicUrl } from '../../../lib/music'
 import { imagePublicUrl } from '../../../lib/shared'
 import { hasReleaseAccess } from '../../../lib/purchases'
 import { downloadReleaseZip } from '../../../lib/zipDownload'
@@ -20,7 +21,6 @@ import PaymentReturn from '../../../components/PaymentReturn'
 import ReportLink from '../../../components/ReportLink'
 
 // Hvor længe et afspilningslink er gyldigt (6 timer)
-const SIGNED_URL_SECONDS = 60 * 60 * 6
 
 function ReleaseContent() {
   const { t } = useLanguage()
@@ -75,19 +75,8 @@ function ReleaseContent() {
       .order('created_at', { ascending: true })
     const trackList = trackData || []
 
-    // Bucketten er privat, så vi henter midlertidige links til lydfilerne.
-    // Anonyme besøgende har ikke adgang, og linkene bliver blot tomme for dem.
-    const urlByPath = {}
-    if (trackList.length > 0) {
-      const { data: signed } = await supabase.storage
-        .from('tracks')
-        .createSignedUrls(trackList.map((t) => t.audio_path), SIGNED_URL_SECONDS)
-      for (const s of signed || []) {
-        if (s.signedUrl) urlByPath[s.path] = s.signedUrl
-      }
-    }
-
-    setTracks(trackList.map((t) => ({ ...t, url: urlByPath[t.audio_path] || null })))
+    // Musikken ligger i Cloudflare R2 på faste adresser
+    setTracks(trackList.map((t) => ({ ...t, url: musicUrl(t.audio_path) })))
     setLoading(false)
   }
 

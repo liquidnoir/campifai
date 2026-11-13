@@ -1,6 +1,7 @@
 'use client'
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { musicUrl } from '../lib/music'
 import {
   audioMimeFromUrl,
   buildMediaMetadata,
@@ -11,8 +12,6 @@ import {
 } from '../lib/mediaSession'
 import { shuffle } from '../lib/playerQueue'
 
-// Hvor længe et fornyet afspilningslink er gyldigt (6 timer, som på siderne)
-const SIGNED_URL_SECONDS = 60 * 60 * 6
 
 const PlayerContext = createContext(null)
 const TimeContext = createContext({ currentTime: 0, duration: 0 })
@@ -414,12 +413,7 @@ export function PlayerProvider({ children }) {
       URL.revokeObjectURL(playingBlobRef.current)
       playingBlobRef.current = ''
     } else if (current.audioPath) {
-      try {
-        const { data } = await supabase.storage.from('tracks').createSignedUrl(current.audioPath, SIGNED_URL_SECONDS)
-        url = data?.signedUrl || ''
-      } catch {
-        url = ''
-      }
+      url = musicUrl(current.audioPath) || ''
       if (!url || playKeyRef.current !== startedAt) return // andet nummer er startet imens
       setQueue((prev) => prev.map((x, i) => (i === indexRef.current && x.id === current.id ? { ...x, url } : x)))
     }

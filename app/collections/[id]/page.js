@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { supabase } from '../../../lib/supabase'
+import { musicUrl } from '../../../lib/music'
 import { imagePublicUrl } from '../../../lib/shared'
 import { collectionTitle } from '../../../lib/collections'
 import { hasReleaseAccess, hasCollectionAccess } from '../../../lib/purchases'
@@ -13,7 +14,6 @@ import PurchaseGate from '../../../components/PurchaseGate'
 import PaymentReturn from '../../../components/PaymentReturn'
 
 // Hvor længe et afspilningslink er gyldigt (6 timer)
-const SIGNED_URL_SECONDS = 60 * 60 * 6
 
 function ReleaseCard({ release, access, canInteract, t }) {
   const coverUrl = imagePublicUrl(supabase, release.cover_path)
@@ -128,15 +128,7 @@ export default function CollectionPage() {
       const allTracks = trackData || []
       if (allTracks.length === 0) throw new Error(t('collectionPage.noTracksAtAll'))
 
-      const { data: signed, error: signError } = await supabase.storage
-        .from('tracks')
-        .createSignedUrls(allTracks.map((tr) => tr.audio_path), SIGNED_URL_SECONDS)
-      if (signError) throw signError
-      const urlByPath = {}
-      for (const s of signed || []) {
-        if (s.signedUrl) urlByPath[s.path] = s.signedUrl
-      }
-      const withUrls = allTracks.map((tr) => ({ ...tr, url: urlByPath[tr.audio_path] }))
+      const withUrls = allTracks.map((tr) => ({ ...tr, url: musicUrl(tr.audio_path) }))
       if (withUrls.some((tr) => !tr.url)) throw new Error(t('collectionPage.couldNotFetchAudio'))
 
       const groups = releases.map((r) => ({

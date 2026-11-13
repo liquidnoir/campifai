@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
+import { removeMusic } from '../../lib/music'
 import { MAX_IMAGE_MB, controlStyle, imagePublicUrl, removeFolderFiles, removeFolderImages, removeImage, uploadImage } from '../../lib/shared'
 import { useLanguage } from '../../components/LanguageProvider'
 import { useConfirm } from '../../components/ConfirmProvider'
@@ -345,9 +346,7 @@ export default function AdminPage() {
         .eq('artist_id', a.id)
       if (listError) throw listError
       if (own && own.length > 0) {
-        const { error: removeError } = await supabase.storage
-          .from('tracks')
-          .remove(own.map((t) => t.audio_path))
+        const { error: removeError } = await removeMusic(supabase, own.map((t) => t.audio_path))
         if (removeError) throw removeError
       }
       const coverPaths = (a.releases || []).map((r) => r.cover_path).filter(Boolean)

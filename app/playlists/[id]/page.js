@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '../../../lib/supabase'
+import { musicUrl } from '../../../lib/music'
 import { imagePublicUrl } from '../../../lib/shared'
 import TrackList from '../../../components/TrackList'
 import TrackMenu from '../../../components/TrackMenu'
@@ -12,7 +13,6 @@ import { queueSignature } from '../../../lib/playerQueue'
 import { useLanguage } from '../../../components/LanguageProvider'
 
 // Hvor længe et afspilningslink er gyldigt (6 timer)
-const SIGNED_URL_SECONDS = 60 * 60 * 6
 
 export default function PlaylistPage() {
   const { t } = useLanguage()
@@ -58,20 +58,11 @@ export default function PlaylistPage() {
       .order('added_at', { ascending: true })
     const list = (ptData || []).filter((row) => row.tracks)
 
-    const urlByPath = {}
-    if (list.length > 0) {
-      const { data: signed } = await supabase.storage
-        .from('tracks')
-        .createSignedUrls(list.map((row) => row.tracks.audio_path), SIGNED_URL_SECONDS)
-      for (const s of signed || []) {
-        if (s.signedUrl) urlByPath[s.path] = s.signedUrl
-      }
-    }
 
     setRows(
       list.map((row) => ({
         id: row.id,
-        track: { ...row.tracks, url: urlByPath[row.tracks.audio_path] || null },
+        track: { ...row.tracks, url: musicUrl(row.tracks.audio_path) },
       }))
     )
     setLoading(false)
