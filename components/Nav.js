@@ -44,6 +44,7 @@ export default function Nav() {
         <Link href="/" className="logo">We Built Other</Link>
         <nav style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
           <Link href="/" className="hide-in-app">{t('nav.browse')}</Link>
+          <a href="https://fest.webuiltother.com">{t('nav.festival')}</a>
           {session ? (
             <>
               <Link href="/playlists" className="hide-in-app">{t('nav.playlists')}</Link>
