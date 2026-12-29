@@ -8,6 +8,7 @@ import { useConfirm } from '../../components/ConfirmProvider'
 import EmptyState from '../../components/EmptyState'
 import { ListSkeleton } from '../../components/Skeletons'
 import { useFavorites } from '../../components/FavoritesProvider'
+import { SITE_KEY } from '../../lib/site'
 
 export default function PlaylistsPage() {
   const { t } = useLanguage()
@@ -39,6 +40,7 @@ export default function PlaylistsPage() {
     const { data } = await supabase
       .from('playlists')
       .select('id, title, created_at, playlist_tracks ( count )')
+      .eq('site', SITE_KEY)
       .order('created_at', { ascending: false })
     setPlaylists(data || [])
     setLoading(false)
@@ -53,7 +55,7 @@ export default function PlaylistsPage() {
       return
     }
     setCreating(true)
-    const { error: insertError } = await supabase.from('playlists').insert({ title })
+    const { error: insertError } = await supabase.from('playlists').insert({ title, site: SITE_KEY })
     setCreating(false)
     if (insertError) {
       setError(insertError.message)

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '../../../lib/supabase'
+import { SITE_KEY } from '../../../lib/site'
 import { musicUrl } from '../../../lib/music'
 import { imagePublicUrl } from '../../../lib/shared'
 import TrackList from '../../../components/TrackList'
@@ -42,7 +43,9 @@ export default function PlaylistPage() {
 
   async function load() {
     setLoading(true)
-    const { data: playlistData } = await supabase.from('playlists').select('*').eq('id', id).single()
+    const { data: playlistRow } = await supabase.from('playlists').select('*').eq('id', id).single()
+    // En playliste hører til én side og kan ikke åbnes fra den anden
+    const playlistData = playlistRow && playlistRow.site === SITE_KEY ? playlistRow : null
     setPlaylist(playlistData)
     if (playlistData) setTitleValue(playlistData.title)
 

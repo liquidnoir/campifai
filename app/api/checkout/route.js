@@ -1,4 +1,5 @@
 import Stripe from 'stripe'
+import { SITE_NAME } from '../../../lib/site'
 import { getAdminClient, getUserFromRequest } from '../../../lib/serverSupabase'
 import { CURRENCY, parseAmountToCents } from '../../../lib/pricing'
 import { translations } from '../../../lib/translations'
@@ -112,7 +113,7 @@ export async function POST(req) {
           price_data: {
             currency: CURRENCY,
             unit_amount: parsed.cents,
-            product_data: { name: `We Built Other — ${title}` },
+            product_data: { name: `${SITE_NAME} — ${title}` },
           },
         },
       ],

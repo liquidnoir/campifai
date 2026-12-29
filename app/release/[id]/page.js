@@ -12,6 +12,9 @@ import { useLanguage } from '../../../components/LanguageProvider'
 import ShareButton from '../../../components/ShareButton'
 import TrackList from '../../../components/TrackList'
 import TrackMenu from '../../../components/TrackMenu'
+import { IS_CLASSICAL } from '../../../lib/site'
+import { orderTracksByWork, workLabel, workSeconds } from '../../../lib/works'
+import { formatClock } from '../../../lib/playerQueue'
 import LoginPrompt from '../../../components/LoginPrompt'
 import { PageSkeleton } from '../../../components/Skeletons'
 import { usePlayer } from '../../../components/PlayerProvider'
@@ -31,6 +34,7 @@ function ReleaseContent() {
   const [session, setSession] = useState(undefined)
   const [release, setRelease] = useState(null)
   const [tracks, setTracks] = useState([])
+  const [works, setWorks] = useState([])
   const [loading, setLoading] = useState(true)
   const [hasAccess, setHasAccess] = useState(null) // null = tjekker, true/false = kendt
   const [download, setDownload] = useState({ busy: false, progress: null, stage: null, error: null })
@@ -56,16 +60,30 @@ function ReleaseContent() {
     const { data: releaseData } = await supabase
       .from('releases')
       .select(
-        'id, title, type, color, cover_path, genre, artist_id, publisher_id, price_min_cents, price_suggested_cents, price_max_cents, artists ( name ), profiles ( display_name )'
+        'id, title, type, color, cover_path, genre, is_classical, artist_id, publisher_id, price_min_cents, price_suggested_cents, price_max_cents, artists ( name ), profiles ( display_name )'
       )
       .eq('id', id)
       .single()
-    setRelease(releaseData)
+    // En udgivelse findes kun på sin egen side
+    const visible = releaseData && Boolean(releaseData.is_classical) === IS_CLASSICAL ? releaseData : null
+    setRelease(visible)
 
-    if (!releaseData) {
+    if (!visible) {
       setLoading(false)
       return
     }
+
+    let workList = []
+    if (IS_CLASSICAL) {
+      const { data: workData } = await supabase
+        .from('works')
+        .select('id, composer, title, catalogue, position, featured')
+        .eq('release_id', id)
+        .order('position', { ascending: true })
+        .order('created_at', { ascending: true })
+      workList = workData || []
+    }
+    setWorks(workList)
 
     const { data: trackData } = await supabase
       .from('tracks')
@@ -73,7 +91,7 @@ function ReleaseContent() {
       .eq('release_id', id)
       .order('position', { ascending: true })
       .order('created_at', { ascending: true })
-    const trackList = trackData || []
+    const trackList = IS_CLASSICAL ? orderTracksByWork(trackData || [], workList) : trackData || []
 
     // Musikken ligger i Cloudflare R2 på faste adresser
     setTracks(trackList.map((t) => ({ ...t, url: musicUrl(t.audio_path) })))
@@ -140,6 +158,34 @@ function ReleaseContent() {
   const knownSeconds = tracks.reduce((sum, tr) => sum + (durations[tr.id] || 0), 0)
   const allDurationsKnown = tracks.length > 0 && tracks.every((tr) => durations[tr.id] > 0)
   const total = allDurationsKnown ? splitTotal(knownSeconds) : null
+
+  // Klassisk: et værk-hoved over første sats (komponist, værk og katalognummer, samlet længde)
+  const firstOfWork = new Set()
+  if (IS_CLASSICAL) {
+    const seen = new Set()
+    for (const tr of tracks) {
+      if (tr.work_id && !seen.has(tr.work_id)) {
+        seen.add(tr.work_id)
+        firstOfWork.add(tr.id)
+      }
+    }
+  }
+  function workHeader(row) {
+    if (!firstOfWork.has(row.id)) return null
+    const track = tracks.find((tr) => tr.id === row.id)
+    const work = works.find((w) => w.id === track?.work_id)
+    if (!work) return null
+    const secs = workSeconds(tracks.filter((tr) => tr.work_id === work.id), durations)
+    return (
+      <div className="work-head">
+        <div>
+          <div className="work-composer">{work.composer}</div>
+          <div className="work-title">{workLabel(work)}</div>
+        </div>
+        {secs > 0 && <span className="tl-dur">{formatClock(secs)}</span>}
+      </div>
+    )
+  }
 
   function playRelease() {
     if (releaseActive) player.togglePlay()
@@ -263,16 +309,20 @@ function ReleaseContent() {
             startIndex={startIndex}
             durations={durations}
             showPlayAll={false}
-            renderActions={(track) => <TrackMenu track={track} genre={release.genre} />}
+            groupHeader={IS_CLASSICAL ? workHeader : undefined}
+            renderActions={(track) => <TrackMenu track={track} genre={IS_CLASSICAL ? undefined : release.genre} />}
           />
         )}
         {tracks.length > 0 && !canInteract && (
           <div>
             <LoginPrompt />
             {tracks.map((tr, n) => (
-              <div className="track-row" key={tr.id}>
-                <div className="notice" style={{ width: 20, flexShrink: 0, textAlign: 'right' }}>{n + 1}</div>
-                <div className="ttitle">{tr.title}</div>
+              <div key={tr.id}>
+                {IS_CLASSICAL && workHeader(tr)}
+                <div className="track-row">
+                  <div className="notice" style={{ width: 20, flexShrink: 0, textAlign: 'right' }}>{n + 1}</div>
+                  <div className="ttitle">{tr.title}</div>
+                </div>
               </div>
             ))}
           </div>

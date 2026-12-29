@@ -83,9 +83,10 @@ export default function CollectionPage() {
     const { data: crData } = await supabase
       .from('collection_releases')
       .select(
-        'release_id, releases ( id, title, type, color, cover_path, artist_id, publisher_id, artists ( name ), tracks ( count ) )'
+        'release_id, releases!inner ( id, title, type, color, cover_path, artist_id, publisher_id, is_classical, artists ( name ), tracks ( count ) )'
       )
       .eq('collection_id', id)
+      .eq('releases.is_classical', false)
       .order('added_at', { ascending: true })
     setReleases((crData || []).map((r) => r.releases).filter(Boolean))
     setLoading(false)

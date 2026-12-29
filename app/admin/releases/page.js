@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../../lib/supabase'
+import { IS_CLASSICAL } from '../../../lib/site'
 import { imagePublicUrl } from '../../../lib/shared'
 import { useLanguage } from '../../../components/LanguageProvider'
 
@@ -60,6 +61,7 @@ export default function AdminReleasesPage() {
       .select(
         'id, title, type, genre, color, cover_path, created_at, artists ( name ), profiles ( display_name ), tracks ( count )'
       )
+      .eq('is_classical', IS_CLASSICAL)
       .order('created_at', { ascending: false })
     if (loadError) {
       setError(loadError.message)

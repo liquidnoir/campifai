@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '../../../lib/supabase'
 import { imagePublicUrl } from '../../../lib/shared'
+import { IS_CLASSICAL } from '../../../lib/site'
 import { useLanguage } from '../../../components/LanguageProvider'
 import {
   formatAmount,
@@ -39,7 +40,7 @@ export default function MyPurchasesPage() {
 
   useEffect(() => {
     let active = true
-    supabase.rpc('my_purchases').then(({ data, error: rpcError }) => {
+    supabase.rpc('my_purchases', { p_classical: IS_CLASSICAL }).then(({ data, error: rpcError }) => {
       if (!active) return
       if (rpcError) {
         setError(rpcError.message)

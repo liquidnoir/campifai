@@ -19,6 +19,8 @@ import { useLanguage } from '../../components/LanguageProvider'
 import { useConfirm } from '../../components/ConfirmProvider'
 import PriceFields from '../../components/PriceFields'
 import BulkTrackUpload from '../../components/BulkTrackUpload'
+import WorksEditor from '../../components/WorksEditor'
+import { CLASSICAL_GENRE, IS_CLASSICAL } from '../../lib/site'
 import { formatLabelFromPath, isVideoPath } from '../../lib/mediaFiles'
 import { isAudioFile } from '../../lib/bulkUpload'
 import { priceColumns, priceFormFromRelease, validatePriceSettings } from '../../lib/pricing'
@@ -91,6 +93,7 @@ export default function Dashboard() {
   const [artists, setArtists] = useState([])
   const [releases, setReleases] = useState([])
   const [tracks, setTracks] = useState([])
+  const [works, setWorks] = useState([]) // kun på den klassiske side
   const router = useRouter()
 
   // Kunstnere
@@ -153,27 +156,37 @@ export default function Dashboard() {
   }
 
   async function loadAll(uid) {
-    const [artistsRes, releasesRes, tracksRes] = await Promise.all([
+    const [artistsRes, releasesRes, tracksRes, worksRes] = await Promise.all([
       supabase.from('artists').select('*').eq('publisher_id', uid).order('name', { ascending: true }),
       supabase
         .from('releases')
         .select('*, artists ( name )')
         .eq('publisher_id', uid)
+        .eq('is_classical', IS_CLASSICAL)
         .order('created_at', { ascending: false }),
       supabase
         .from('tracks')
         .select('*, artists ( name )')
         .eq('publisher_id', uid)
+        .eq('is_classical', IS_CLASSICAL)
         .order('position', { ascending: true })
         .order('created_at', { ascending: true }),
+      IS_CLASSICAL
+        ? supabase.from('works').select('*').eq('publisher_id', uid).order('position', { ascending: true }).order('created_at', { ascending: true })
+        : Promise.resolve({ data: [] }),
     ])
     const artistList = artistsRes.data || []
     setArtists(artistList)
     setReleases(releasesRes.data || [])
     setTracks(tracksRes.data || [])
+    setWorks(worksRes.data || [])
     setNewReleaseArtistId((current) =>
       current && artistList.some((a) => a.id === current) ? current : artistList[0]?.id || ''
     )
+  }
+
+  function worksFor(releaseId) {
+    return works.filter((w) => w.release_id === releaseId)
   }
 
   function tracksFor(releaseId) {
@@ -328,7 +341,7 @@ export default function Dashboard() {
           artist_id: newReleaseArtistId,
           title: titleValue,
           type: newReleaseType,
-          genre: newReleaseGenre.trim() || null,
+          genre: IS_CLASSICAL ? CLASSICAL_GENRE : newReleaseGenre.trim() || null,
           ...priceColumns(priceCents),
         })
         .select()
@@ -397,7 +410,7 @@ export default function Dashboard() {
       const changes = {
         title: titleValue,
         type: editReleaseType,
-        genre: editReleaseGenre.trim() || null,
+        genre: IS_CLASSICAL ? CLASSICAL_GENRE : editReleaseGenre.trim() || null,
         ...priceColumns(priceCents),
       }
       if (editReleaseImage) {
@@ -454,7 +467,8 @@ export default function Dashboard() {
     if (!e) return false
     const titleChanged = e.title !== undefined && e.title.trim() !== t.title
     const artistChanged = e.artist_id !== undefined && e.artist_id !== t.artist_id
-    return titleChanged || artistChanged
+    const workChanged = e.work_id !== undefined && (e.work_id || null) !== (t.work_id || null)
+    return titleChanged || artistChanged || workChanged
   }
 
   async function saveTrack(tr) {
@@ -467,6 +481,10 @@ export default function Dashboard() {
     const changes = { title }
     const chosenArtist = trackValue(tr, 'artist_id')
     if (chosenArtist && chosenArtist !== tr.artist_id) changes.artist_id = chosenArtist
+    if (IS_CLASSICAL) {
+      const chosenWork = trackValue(tr, 'work_id') || null
+      if (chosenWork !== (tr.work_id || null)) changes.work_id = chosenWork
+    }
     const { error } = await supabase.from('tracks').update(changes).eq('id', tr.id)
     setSavingTrackId(null)
     if (error) {
@@ -793,14 +811,22 @@ export default function Dashboard() {
                       ))}
                     </select>
                   </div>
-                  <div className="field">
-                    <label>{t('dashboard.releases.genreLabel')}</label>
-                    <input
-                      value={editReleaseGenre}
-                      onChange={(e) => setEditReleaseGenre(e.target.value)}
-                      placeholder={t('dashboard.releases.genrePlaceholder')}
-                    />
-                  </div>
+                  {IS_CLASSICAL ? (
+                    <div className="field">
+                      <label>{t('dashboard.releases.genreLabel')}</label>
+                      <input value={CLASSICAL_GENRE} disabled readOnly />
+                    </div>
+                  ) : (
+                    <div className="field">
+                      <label>{t('dashboard.releases.genreLabel')}</label>
+                      <input
+                        value={editReleaseGenre}
+                        onChange={(e) => setEditReleaseGenre(e.target.value)}
+                        placeholder={t('dashboard.releases.genrePlaceholder')}
+                      />
+                      <p className="notice" style={{ marginTop: 4 }}>{t('dashboard.releases.genreClassicalHint')}</p>
+                    </div>
+                  )}
                   <PriceFields type={editReleaseType} value={editPrice} onChange={setEditPrice} disabled={savingRelease} />
                   <ImagePicker
                     label={t('dashboard.coverArtLabel')}
@@ -814,6 +840,14 @@ export default function Dashboard() {
                     {savingRelease ? t('common.saving') : t('common.save')}
                   </button>
 
+                  {IS_CLASSICAL && (
+                    <WorksEditor
+                      release={r}
+                      works={worksFor(r.id)}
+                      isAdmin={profile.role === 'admin'}
+                      onChanged={() => loadAll(session.user.id)}
+                    />
+                  )}
                   <h4 style={{ fontSize: 14, margin: '24px 0 12px' }}>{t('dashboard.releases.tracksHeading')}</h4>
                   {releaseTracks.length === 0 && (
                     <p className="notice" style={{ marginBottom: 12 }}>{t('dashboard.releases.noTracksYet')}</p>
@@ -861,6 +895,23 @@ export default function Dashboard() {
                           ))}
                         </select>
                       </div>
+                      {IS_CLASSICAL && (
+                        <div className="field" style={{ margin: 0, flex: '1 1 200px' }}>
+                          <label>{t('works.trackWork')}</label>
+                          <select
+                            style={controlStyle}
+                            value={trackValue(tr, 'work_id') || ''}
+                            onChange={(e) => setTrackField(tr, 'work_id', e.target.value)}
+                          >
+                            <option value="">{t('works.noWork')}</option>
+                            {worksFor(r.id).map((w) => (
+                              <option key={w.id} value={w.id}>
+                                {w.composer}: {w.title}{w.catalogue ? `, ${w.catalogue}` : ''}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
                       <button
                         className="btn ghost"
                         type="button"
@@ -943,11 +994,18 @@ export default function Dashboard() {
             </div>
             <div className="field">
               <label>{t('dashboard.releases.genreLabel')}</label>
-              <input
-                value={newReleaseGenre}
-                onChange={(e) => setNewReleaseGenre(e.target.value)}
-                placeholder={t('dashboard.releases.genrePlaceholder')}
-              />
+              {IS_CLASSICAL ? (
+                <input value={CLASSICAL_GENRE} disabled readOnly />
+              ) : (
+                <>
+                  <input
+                    value={newReleaseGenre}
+                    onChange={(e) => setNewReleaseGenre(e.target.value)}
+                    placeholder={t('dashboard.releases.genrePlaceholder')}
+                  />
+                  <p className="notice" style={{ marginTop: 4 }}>{t('dashboard.releases.genreClassicalHint')}</p>
+                </>
+              )}
             </div>
             <PriceFields type={newReleaseType} value={newPrice} onChange={setNewPrice} disabled={creatingRelease} />
             <ImagePicker

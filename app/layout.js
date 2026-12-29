@@ -1,4 +1,5 @@
 import './globals.css'
+import { IS_CLASSICAL, SITE_NAME } from '../lib/site'
 import { Fraunces, Space_Grotesk } from 'next/font/google'
 import Nav from '../components/Nav'
 import AuthGate from '../components/AuthGate'
@@ -23,12 +24,12 @@ const spaceGrotesk = Space_Grotesk({
 })
 
 export const metadata = {
-  title: 'We Built Other',
-  description: 'Music straight from the artist to you',
+  title: SITE_NAME,
+  description: IS_CLASSICAL ? 'Classical music straight from the artist to you' : 'Music straight from the artist to you',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'We Built Other',
+    title: SITE_NAME,
   },
 }
 

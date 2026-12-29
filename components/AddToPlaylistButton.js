@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { SITE_KEY } from '../lib/site'
 import { useLanguage } from './LanguageProvider'
 
 export default function AddToPlaylistButton({ trackId }) {
@@ -26,7 +27,7 @@ export default function AddToPlaylistButton({ trackId }) {
     setOpen(next)
     if (next && playlists === null) {
       setLoading(true)
-      const { data } = await supabase.from('playlists').select('id, title').order('created_at', { ascending: false })
+      const { data } = await supabase.from('playlists').select('id, title').eq('site', SITE_KEY).order('created_at', { ascending: false })
       setPlaylists(data || [])
       setLoading(false)
     }
@@ -48,7 +49,7 @@ export default function AddToPlaylistButton({ trackId }) {
     const title = newTitle.trim()
     if (!title) return
     setCreating(true)
-    const { data, error } = await supabase.from('playlists').insert({ title }).select().single()
+    const { data, error } = await supabase.from('playlists').insert({ title, site: SITE_KEY }).select().single()
     if (error) {
       setFeedback(t('playlistAdd.couldNotCreate'))
       setCreating(false)

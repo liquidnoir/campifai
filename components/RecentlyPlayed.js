@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '../lib/supabase'
 import { imagePublicUrl } from '../lib/shared'
+import { IS_CLASSICAL } from '../lib/site'
 import { formatPlayedAgo } from '../lib/recentFormat'
 import { useLanguage } from './LanguageProvider'
 
@@ -34,7 +35,7 @@ export default function RecentlyPlayed({ userId }) {
       return
     }
     let active = true
-    supabase.rpc('my_recent_releases', { p_limit: 10 }).then(({ data, error }) => {
+    supabase.rpc('my_recent_releases', { p_limit: 10, p_classical: IS_CLASSICAL }).then(({ data, error }) => {
       if (!active) return
       setItems(error ? [] : data || [])
     })

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../lib/supabase'
 import { canPublish } from '../lib/shared'
+import { IS_CLASSICAL, SITE_NAME } from '../lib/site'
 import { useLanguage } from './LanguageProvider'
 
 export default function Nav() {
@@ -41,10 +42,10 @@ export default function Nav() {
   return (
     <header className="top">
       <div className="top-inner">
-        <Link href="/" className="logo">We Built Other</Link>
+        <Link href="/" className="logo">{SITE_NAME}</Link>
         <nav style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
           <Link href="/" className="hide-in-app">{t('nav.browse')}</Link>
-          <a href="https://fest.webuiltother.com">{t('nav.festival')}</a>
+          {!IS_CLASSICAL && <a href="https://fest.webuiltother.com">{t('nav.festival')}</a>}
           {session ? (
             <>
               <Link href="/playlists" className="hide-in-app">{t('nav.playlists')}</Link>

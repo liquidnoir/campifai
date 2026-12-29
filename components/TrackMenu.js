@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '../lib/supabase'
+import { SITE_KEY } from '../lib/site'
 import { useLanguage } from './LanguageProvider'
 import { usePlayer } from './PlayerProvider'
 
@@ -78,7 +79,7 @@ export default function TrackMenu({ track, genre }) {
     setView('playlists')
     if (playlists === null) {
       setLoading(true)
-      const { data } = await supabase.from('playlists').select('id, title').order('created_at', { ascending: false })
+      const { data } = await supabase.from('playlists').select('id, title').eq('site', SITE_KEY).order('created_at', { ascending: false })
       setPlaylists(data || [])
       setLoading(false)
     }
@@ -95,7 +96,7 @@ export default function TrackMenu({ track, genre }) {
     const title = newTitle.trim()
     if (!title) return
     setCreating(true)
-    const { data, error } = await supabase.from('playlists').insert({ title }).select().single()
+    const { data, error } = await supabase.from('playlists').insert({ title, site: SITE_KEY }).select().single()
     if (error) {
       say(t('playlistAdd.couldNotCreate'))
       setCreating(false)

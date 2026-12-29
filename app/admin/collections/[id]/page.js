@@ -67,6 +67,7 @@ export default function CollectionDetailPage() {
       .from('releases')
       .select('id, title, type, artist_id, artists ( name )')
       .ilike('title', `%${q}%`)
+      .eq('is_classical', false)
       .limit(25)
 
     if (byTitleRes.error) {
@@ -89,6 +90,7 @@ export default function CollectionDetailPage() {
         .from('releases')
         .select('id, title, type, artist_id, artists ( name )')
         .in('artist_id', artistRes.data.map((a) => a.id))
+        .eq('is_classical', false)
         .limit(25)
       if (releasesByArtistRes.error) {
         setSearching(false)

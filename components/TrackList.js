@@ -20,6 +20,7 @@ import { isVideoPath } from '../lib/mediaFiles'
 //                  flyttet numre i køen, så en udgivelse aldrig ser ud til at have mistet et nummer
 //   renderActions: valgfri, ekstra knapper i hver rækkes højre side (klik her skifter ikke nummer)
 //   durations:     valgfri, { nummerets id: sekunder } — vises som længde i hver række
+//   groupHeader:   valgfri, (nummer, plads) => element | null — vises over rækken (bruges til værker på den klassiske side)
 //   showPlayAll:   vis knappen "Afspil" over listen (standard ja; udgivelsessiden har sin egen ved coveret)
 //
 // Hver række har en afspil/pause-knap forrest. Et tryk på rækken starter nummeret; trykker man på det nummer,
@@ -36,6 +37,7 @@ export default function TrackList({
   renderActions,
   durations,
   showPlayAll = true,
+  groupHeader,
 }) {
   const { t } = useLanguage()
   const player = usePlayer()
@@ -107,9 +109,11 @@ export default function TrackList({
           const { track: row, queueIndex } = entry
           // Radio: det nummer, køen er nået til. Ellers: nummeret, hvis det er det, der spiller
           const isCurrent = live ? queueIndex === player.index : Boolean(player.current) && player.current.id === row.id
+          const header = groupHeader ? groupHeader(row, queueIndex) : null
           return (
+            <div key={`${row.id}-${queueIndex}`}>
+            {header}
             <div
-              key={`${row.id}-${queueIndex}`}
               className={`track-row tl-row${isCurrent ? ' current' : ''}`}
               aria-current={isCurrent ? 'true' : undefined}
               onClick={() => handleRow(entry, isCurrent)}
@@ -140,6 +144,7 @@ export default function TrackList({
                   {renderActions(row)}
                 </div>
               )}
+            </div>
             </div>
           )
         })}

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '../lib/supabase'
 import { imagePublicUrl } from '../lib/shared'
+import { IS_CLASSICAL } from '../lib/site'
 import { useLanguage } from './LanguageProvider'
 import { useFavorites } from './FavoritesProvider'
 
@@ -34,7 +35,8 @@ export default function FavoritesRow() {
     let active = true
     supabase
       .from('favorites')
-      .select('created_at, tracks ( id, title, release_id, artists ( name ), releases ( title, color, cover_path, artists ( name ) ) )')
+      .select('created_at, tracks!inner ( id, title, release_id, is_classical, artists ( name ), releases ( title, color, cover_path, artists ( name ) ) )')
+      .eq('tracks.is_classical', IS_CLASSICAL)
       .order('created_at', { ascending: false })
       .limit(12)
       .then(({ data, error }) => {

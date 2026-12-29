@@ -1,8 +1,10 @@
+import { IS_CLASSICAL, SITE_NAME } from '../lib/site'
+
 export default function manifest() {
   return {
-    name: 'We Built Other',
-    short_name: 'We Built Other',
-    description: 'Music straight from the artist to you',
+    name: SITE_NAME,
+    short_name: SITE_NAME,
+    description: IS_CLASSICAL ? 'Classical music straight from the artist to you' : 'Music straight from the artist to you',
     start_url: '/',
     display: 'standalone',
     background_color: '#161310',

@@ -11,6 +11,8 @@ import FavoritesRow from '../components/FavoritesRow'
 import HeroImage from '../components/HeroImage'
 import EmptyState from '../components/EmptyState'
 import { GridSkeleton, ListSkeleton } from '../components/Skeletons'
+import ClassicalHome from '../components/ClassicalHome'
+import { IS_CLASSICAL } from '../lib/site'
 
 function CoverTile({ imageUrl, color, label }) {
   if (imageUrl) {
@@ -72,7 +74,12 @@ function ArtistRow({ artist }) {
   )
 }
 
+// Hovedsiden og den klassiske side har hver sin forside (se lib/site.js)
 export default function Home() {
+  return IS_CLASSICAL ? <ClassicalHome /> : <MainHome />
+}
+
+function MainHome() {
   const { t, lang } = useLanguage()
   const [session, setSession] = useState(undefined)
   const [releases, setReleases] = useState([])
@@ -102,16 +109,18 @@ export default function Home() {
   }, [])
 
   async function loadHome() {
-    const [releasesRes, artistsRes, tracksRes, topTracksRes, collectionsRes] = await Promise.all([
+    const [releasesRes, artistsRes, tracksRes, topTracksRes, collectionsRes, classicalArtistsRes] = await Promise.all([
       supabase
         .from('releases')
         .select('id, title, type, color, cover_path, genre, artist_id, artists ( name )')
+        .eq('is_classical', false)
         .order('created_at', { ascending: false }),
       supabase.from('artists').select('id, name, image_path').order('name', { ascending: true }),
-      supabase.from('tracks').select('id, title, release_id, artists ( name )'),
+      supabase.from('tracks').select('id, title, release_id, artists ( name )').eq('is_classical', false),
       supabase
         .from('tracks')
         .select('id, title, play_count, release_id, artists ( name ), releases ( title, artist_id, artists ( name ) )')
+        .eq('is_classical', false)
         .gt('play_count', 0)
         .order('play_count', { ascending: false })
         .limit(10),
@@ -121,9 +130,17 @@ export default function Home() {
         .eq('enabled', true)
         .order('year', { ascending: false })
         .order('season', { ascending: true }),
+      // Kunstnere, der kun har klassiske udgivelser, hører ikke til på hovedsiden
+      supabase.from('releases').select('artist_id').eq('is_classical', true),
     ])
     if (!releasesRes.error && releasesRes.data) setReleases(releasesRes.data)
-    if (!artistsRes.error && artistsRes.data) setArtists(artistsRes.data)
+    if (!artistsRes.error && artistsRes.data) {
+      const withMain = new Set((releasesRes.data || []).map((r) => r.artist_id))
+      const onlyClassical = new Set(
+        (classicalArtistsRes.data || []).map((r) => r.artist_id).filter((id) => !withMain.has(id))
+      )
+      setArtists(artistsRes.data.filter((a) => !onlyClassical.has(a.id)))
+    }
     if (!tracksRes.error && tracksRes.data) setTracks(tracksRes.data)
     if (!topTracksRes.error && topTracksRes.data) setTopTracks(topTracksRes.data)
     if (!collectionsRes.error && collectionsRes.data) setCollections(collectionsRes.data)

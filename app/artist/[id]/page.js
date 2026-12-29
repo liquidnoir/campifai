@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { supabase } from '../../../lib/supabase'
+import { IS_CLASSICAL } from '../../../lib/site'
 import { imagePublicUrl } from '../../../lib/shared'
 import { useLanguage } from '../../../components/LanguageProvider'
 import { ArtistSkeleton } from '../../../components/Skeletons'
@@ -36,6 +37,7 @@ export default function ArtistPage() {
       .from('releases')
       .select('*, tracks ( count )')
       .eq('artist_id', id)
+      .eq('is_classical', IS_CLASSICAL)
       .order('created_at', { ascending: false })
     setReleases(releaseData || [])
     setLoading(false)

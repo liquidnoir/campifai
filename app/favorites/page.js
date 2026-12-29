@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { musicUrl } from '../../lib/music'
 import { imagePublicUrl } from '../../lib/shared'
+import { IS_CLASSICAL } from '../../lib/site'
 import { queueSignature, shuffle } from '../../lib/playerQueue'
 import { useDurations } from '../../lib/useDurations'
 import { useLanguage } from '../../components/LanguageProvider'
@@ -31,7 +32,8 @@ export default function FavoritesPage() {
   async function load() {
     const { data, error: loadError } = await supabase
       .from('favorites')
-      .select('created_at, tracks ( id, title, audio_path, release_id, artists ( name ), releases ( title, artist_id, cover_path, artists ( name ) ) )')
+      .select('created_at, tracks!inner ( id, title, audio_path, release_id, is_classical, artists ( name ), releases ( title, artist_id, cover_path, artists ( name ) ) )')
+      .eq('tracks.is_classical', IS_CLASSICAL)
       .order('created_at', { ascending: false })
     if (loadError) {
       setError(true)

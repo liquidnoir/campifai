@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
 import { musicUrl } from '../../lib/music'
 import { imagePublicUrl } from '../../lib/shared'
+import { IS_CLASSICAL } from '../../lib/site'
 import TrackList from '../../components/TrackList'
 import TrackMenu from '../../components/TrackMenu'
 import { ListSkeleton } from '../../components/Skeletons'
@@ -90,6 +91,7 @@ function RadioContent() {
     const { data, error: fetchError } = await supabase
       .from('tracks')
       .select('id, title, audio_path, release_id, artists ( name ), releases!inner ( title, genre, artist_id, cover_path, artists ( name ) )')
+      .eq('is_classical', IS_CLASSICAL)
       .limit(CATALOG_LIMIT)
     if (fetchError) {
       setError(fetchError.message)

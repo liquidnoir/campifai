@@ -386,3 +386,24 @@ section { padding: 36px 0; }
 @supports (height: 100dvh) { .np-video-slot { height: min(46dvh, 440px); } }
 @media (max-height: 640px) { .np-video-slot { height: 40vh; } }
 .btn.disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+
+/* ===== Klassisk: værker med satser ===== */
+.work-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 22px 0 4px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.work-composer { font-size: 13px; color: var(--muted); }
+.work-title { font-size: 16px; font-weight: 600; }
+
+/* ===== Klassisk forside ===== */
+.c-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 36px 0 12px; }
+.c-hero-cover { display: block; max-width: 460px; width: 100%; }
+.c-hero-art { width: 100%; border-radius: 4px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); }
+.c-hero-text { display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+.c-hero-kicker { text-transform: uppercase; letter-spacing: 0.12em; font-size: 12px; }
+.c-hero-composer { font-size: 18px; color: var(--muted); }
+.c-hero-title { font-size: clamp(30px, 6vw, 48px); line-height: 1.1; }
+.c-hero-movements { margin: 8px 0 12px; padding-left: 20px; color: var(--muted); line-height: 1.7; font-size: 15px; }
+@media (min-width: 760px) { .c-hero { grid-template-columns: minmax(280px, 460px) minmax(0, 1fr); align-items: center; gap: 44px; } }
+.c-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.c-chip { border: 1px solid var(--border); background: transparent; color: var(--ink); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.c-chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.c-chip-n { color: var(--muted); font-size: 11px; margin-left: 4px; }
+.c-chip.on .c-chip-n { color: var(--bg); }
