@@ -19,8 +19,10 @@ import { useLanguage } from '../../components/LanguageProvider'
 import { useConfirm } from '../../components/ConfirmProvider'
 import PriceFields from '../../components/PriceFields'
 import BulkTrackUpload from '../../components/BulkTrackUpload'
+import ClassicalTrackUpload from '../../components/ClassicalTrackUpload'
 import WorksEditor from '../../components/WorksEditor'
-import { CLASSICAL_GENRE, IS_CLASSICAL } from '../../lib/site'
+import { CLASSICAL_GENRE, CLASSICAL_MAX_UPLOAD_MB, IS_CLASSICAL } from '../../lib/site'
+import { checkClassicalFile, discardUploads, removeFull, uploadClassicalFiles } from '../../lib/classicalFiles'
 import { formatLabelFromPath, isVideoPath } from '../../lib/mediaFiles'
 import { isAudioFile } from '../../lib/bulkUpload'
 import { priceColumns, priceFormFromRelease, validatePriceSettings } from '../../lib/pricing'
@@ -36,6 +38,11 @@ const REPLACE_ACCEPT = '.mp3,.wav,.m4a,.aac,.ogg,.flac,.aiff,.aif,.mp4,.m4v,.web
 function tooBigMessage(bytes, t) {
   const mb = (bytes / 1024 / 1024).toFixed(1)
   return t('dashboard.fileTooBig', { mb, max: MAX_UPLOAD_MB })
+}
+
+// De private fulde filer (klassisk) hørende til nogle numre
+function fullKeys(tracks) {
+  return tracks.flatMap((x) => [x.full_mp3_path, x.full_wav_path]).filter(Boolean)
 }
 
 function Msg({ msg }) {
@@ -295,6 +302,10 @@ export default function Dashboard() {
       if (ownTracks.length > 0) {
         const { error: removeError } = await removeMusic(supabase, ownTracks.map((t) => t.audio_path))
         if (removeError) throw removeError
+        if (IS_CLASSICAL) {
+          const { error: fullError } = await removeFull(supabase, fullKeys(ownTracks))
+          if (fullError) throw fullError
+        }
       }
       const coverPaths = ownReleases.map((r) => r.cover_path).filter(Boolean)
       const imagePaths = [a.image_path, ...coverPaths].filter(Boolean)
@@ -442,6 +453,10 @@ export default function Dashboard() {
       if (own.length > 0) {
         const { error: removeError } = await removeMusic(supabase, own.map((t) => t.audio_path))
         if (removeError) throw removeError
+        if (IS_CLASSICAL) {
+          const { error: fullError } = await removeFull(supabase, fullKeys(own))
+          if (fullError) throw fullError
+        }
       }
       if (r.cover_path) {
         await supabase.storage.from('images').remove([r.cover_path])
@@ -522,6 +537,7 @@ export default function Dashboard() {
   async function deleteTrack(tr) {
     if (!(await confirm(t('dashboard.deleteConfirmTitled', { title: tr.title }), { label: t('common.delete'), danger: true }))) return
     await removeMusic(supabase, [tr.audio_path])
+    if (IS_CLASSICAL) await removeFull(supabase, fullKeys([tr]))
     await supabase.from('tracks').delete().eq('id', tr.id)
     loadAll(session.user.id)
   }
@@ -568,6 +584,98 @@ export default function Dashboard() {
     }
     // Den gamle fil er nu ikke i brug. Kan den ikke slettes, er det kun en overskydende fil og ikke en fejl for brugeren.
     await removeMusic(supabase, [oldPath])
+    setReplacingTrackId(null)
+    loadAll(session.user.id)
+  }
+
+  // Klassisk: oversætter en fejl fra upload af en sats til en besked
+  function classicalUploadMessage(err, mp3) {
+    if (err?.message === 'notMp3') return t('classical.upload.notMp3', { name: mp3?.name || '' })
+    return err?.message || t('common.somethingWrong')
+  }
+
+  // Klassisk: tjekker de valgte filer. Returnerer en besked eller null.
+  async function checkClassicalFiles({ mp3, wav }) {
+    const maxBytes = CLASSICAL_MAX_UPLOAD_MB * 1024 * 1024
+    const problems = {
+      empty: 'dashboard.bulk.skipped.empty',
+      tooBig: 'dashboard.bulk.skipped.tooBig',
+      notWav: 'classical.upload.notWav',
+      notMp3Name: 'classical.upload.skipped.notAudio',
+    }
+    for (const [kind, file] of [['mp3', mp3], ['wav', wav]]) {
+      if (!file) continue
+      const code = await checkClassicalFile(kind, file, maxBytes)
+      if (code) return t(problems[code], { name: file.name, mb: (file.size / 1024 / 1024).toFixed(1), max: CLASSICAL_MAX_UPLOAD_MB })
+    }
+    return null
+  }
+
+  // Klassisk: uploader en hel sats (MP3 og evt. WAV i den private spand, preview i den offentlige) og opretter nummeret.
+  async function uploadOneClassicalTrack(release, { mp3, wav, title, artistId, workId, slot }, onStage) {
+    const problem = await checkClassicalFiles({ mp3, wav })
+    if (problem) return { ok: false, message: problem }
+    const up = await uploadClassicalFiles(supabase, session.user.id, { mp3, wav, onStage })
+    if (up.error) {
+      await discardUploads(supabase, up.uploaded)
+      return { ok: false, message: classicalUploadMessage(up.error, mp3) }
+    }
+    const { error: insertError } = await supabase.from('tracks').insert({
+      release_id: release.id,
+      title,
+      audio_path: up.previewPath,
+      full_mp3_path: up.mp3Key,
+      full_wav_path: up.wavKey,
+      duration_sec: up.seconds,
+      work_id: workId,
+      color: COLORS[slot % COLORS.length],
+      artist_id: artistId || release.artist_id,
+    })
+    if (insertError) {
+      await discardUploads(supabase, up.uploaded)
+      return { ok: false, message: insertError.message }
+    }
+    return { ok: true }
+  }
+
+  // Klassisk: skifter MP3 (laver nyt preview og ny længde) eller WAV (kan også tilføjes, hvis der ingen er) på et nummer.
+  // Samme rækkefølge som ved almindelig filudskiftning: upload det nye, peg nummeret på det, slet først derefter det gamle.
+  async function replaceClassicalFile(tr, kind, file) {
+    if (!file) return
+    setTrackUploadError('')
+    const problem = await checkClassicalFiles(kind === 'mp3' ? { mp3: file } : { wav: file })
+    if (problem) {
+      setTrackUploadError(problem)
+      return
+    }
+    const ok = await confirm(t('classical.upload.replaceConfirm', { title: tr.title, kind: kind.toUpperCase(), name: file.name }), {
+      label: t('dashboard.releases.replaceFile'),
+    })
+    if (!ok) return
+    setReplacingTrackId(`${tr.id}:${kind}`)
+    const up = await uploadClassicalFiles(supabase, session.user.id, kind === 'mp3' ? { mp3: file } : { wav: file })
+    if (up.error) {
+      await discardUploads(supabase, up.uploaded)
+      setReplacingTrackId(null)
+      setTrackUploadError(classicalUploadMessage(up.error, file))
+      return
+    }
+    const changes = kind === 'mp3'
+      ? { audio_path: up.previewPath, full_mp3_path: up.mp3Key, duration_sec: up.seconds }
+      : { full_wav_path: up.wavKey }
+    const { data: updated, error: updateErr } = await supabase.from('tracks').update(changes).eq('id', tr.id).select('id')
+    if (updateErr || !updated || updated.length === 0) {
+      await discardUploads(supabase, up.uploaded)
+      setReplacingTrackId(null)
+      setTrackUploadError(updateErr?.message || t('common.somethingWrong'))
+      return
+    }
+    if (kind === 'mp3') {
+      await removeMusic(supabase, [tr.audio_path])
+      await removeFull(supabase, [tr.full_mp3_path])
+    } else {
+      await removeFull(supabase, [tr.full_wav_path])
+    }
     setReplacingTrackId(null)
     loadAll(session.user.id)
   }
@@ -920,27 +1028,53 @@ export default function Dashboard() {
                       >
                         {savingTrackId === tr.id ? t('common.saving') : t('common.save')}
                       </button>
+                      {IS_CLASSICAL ? (
+                        <div className="track-file" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                          <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+                            {t('dashboard.releases.fileFormat')}:{' '}
+                            <strong>{[tr.full_mp3_path && 'MP3', tr.full_wav_path && 'WAV'].filter(Boolean).join(' + ') || t('classical.upload.previewOnly')}</strong>
+                            {tr.duration_sec > 0 ? ` · ${Math.floor(tr.duration_sec / 60)}:${String(Math.round(tr.duration_sec % 60)).padStart(2, '0')}` : ''}
+                          </span>
+                          {[['mp3', 'classical.upload.replaceMp3'], ['wav', tr.full_wav_path ? 'classical.upload.replaceWav' : 'classical.upload.addWav']].map(([kind, label]) => (
+                            <label key={kind} className={`btn ghost${replacingTrackId !== null ? ' disabled' : ''}`} style={{ cursor: 'pointer', textAlign: 'center' }}>
+                              {replacingTrackId === `${tr.id}:${kind}` ? t('dashboard.releases.replacing') : t(label)}
+                              <input
+                                type="file"
+                                accept={kind === 'mp3' ? '.mp3,audio/mpeg' : '.wav,audio/wav,audio/x-wav'}
+                                disabled={replacingTrackId !== null}
+                                style={{ display: 'none' }}
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0]
+                                  e.target.value = ''
+                                  replaceClassicalFile(tr, kind, f)
+                                }}
+                              />
+                            </label>
+                          ))}
+                        </div>
+                      ) : (
                       <div className="track-file" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                        <span style={{ fontSize: 12, color: 'var(--muted)' }}>
-                          {t('dashboard.releases.fileFormat')}:{' '}
-                          <strong>{formatLabelFromPath(tr.audio_path) || '?'}</strong>
-                          {isVideoPath(tr.audio_path) ? ` (${t('track.video').toLowerCase()})` : ''}
-                        </span>
-                        <label className={`btn ghost${replacingTrackId === tr.id ? ' disabled' : ''}`} style={{ cursor: 'pointer', textAlign: 'center' }}>
-                          {replacingTrackId === tr.id ? t('dashboard.releases.replacing') : t('dashboard.releases.replaceFile')}
-                          <input
-                            type="file"
-                            accept={REPLACE_ACCEPT}
-                            disabled={replacingTrackId !== null}
-                            style={{ display: 'none' }}
-                            onChange={(e) => {
-                              const f = e.target.files?.[0]
-                              e.target.value = ''
-                              replaceTrackFile(tr, f)
-                            }}
-                          />
-                        </label>
-                      </div>
+                          <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+                            {t('dashboard.releases.fileFormat')}:{' '}
+                            <strong>{formatLabelFromPath(tr.audio_path) || '?'}</strong>
+                            {isVideoPath(tr.audio_path) ? ` (${t('track.video').toLowerCase()})` : ''}
+                          </span>
+                          <label className={`btn ghost${replacingTrackId === tr.id ? ' disabled' : ''}`} style={{ cursor: 'pointer', textAlign: 'center' }}>
+                            {replacingTrackId === tr.id ? t('dashboard.releases.replacing') : t('dashboard.releases.replaceFile')}
+                            <input
+                              type="file"
+                              accept={REPLACE_ACCEPT}
+                              disabled={replacingTrackId !== null}
+                              style={{ display: 'none' }}
+                              onChange={(e) => {
+                                const f = e.target.files?.[0]
+                                e.target.value = ''
+                                replaceTrackFile(tr, f)
+                              }}
+                            />
+                          </label>
+                        </div>
+                      )}
                       <button className="btn ghost" type="button" onClick={() => deleteTrack(tr)}>
                         {t('common.delete')}
                       </button>
@@ -948,17 +1082,31 @@ export default function Dashboard() {
                   ))}
 
                   <Msg msg={trackUploadError} />
-                  <BulkTrackUpload
-                    key={r.id}
-                    release={r}
-                    typeLabel={t(`type.${r.type}`)}
-                    artists={artists}
-                    existingCount={releaseTracks.length}
-                    limit={limit}
-                    maxMb={MAX_UPLOAD_MB}
-                    uploadOne={(item) => uploadOneTrack(r, item)}
-                    onFinished={() => loadAll(session.user.id)}
-                  />
+                  {IS_CLASSICAL ? (
+                    <ClassicalTrackUpload
+                      key={r.id}
+                      release={r}
+                      artists={artists}
+                      works={worksFor(r.id)}
+                      existingCount={releaseTracks.length}
+                      limit={limit}
+                      maxMb={CLASSICAL_MAX_UPLOAD_MB}
+                      uploadOne={(item, onStage) => uploadOneClassicalTrack(r, item, onStage)}
+                      onFinished={() => loadAll(session.user.id)}
+                    />
+                  ) : (
+                    <BulkTrackUpload
+                      key={r.id}
+                      release={r}
+                      typeLabel={t(`type.${r.type}`)}
+                      artists={artists}
+                      existingCount={releaseTracks.length}
+                      limit={limit}
+                      maxMb={MAX_UPLOAD_MB}
+                      uploadOne={(item) => uploadOneTrack(r, item)}
+                      onFinished={() => loadAll(session.user.id)}
+                    />
+                  )}
                 </div>
               )}
             </div>
