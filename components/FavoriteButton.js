@@ -3,7 +3,11 @@ import { useLanguage } from './LanguageProvider'
 import { useFavorites } from './FavoritesProvider'
 
 // Hjerte ved et nummer. Vises kun, når man er logget ind. Et tryk her skifter ikke nummer eller afspilning.
+import { IS_CLASSICAL } from '../lib/site'
+
 export default function FavoriteButton({ trackId, title, className = '' }) {
+  // Claudehoven har hverken favoritter eller playlister — kun smagsprøver og download ved køb
+  if (IS_CLASSICAL) return null
   const { t } = useLanguage()
   const { loggedIn, isFavorite, toggle } = useFavorites()
   if (!loggedIn || !trackId) return null

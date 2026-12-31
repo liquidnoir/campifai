@@ -26,6 +26,8 @@ function Cover({ imageUrl, color, label }) {
 // "Dine favoritter" på forsiden: de nyeste hjertemarkerede numre i en række, man kan trække i sidelæns.
 // Et tryk fører til udgivelsen med nummeret markeret. Vises slet ikke, hvis man ingen favoritter har.
 export default function FavoritesRow() {
+  // Claudehoven har hverken favoritter eller playlister — kun smagsprøver og download ved køb
+  if (IS_CLASSICAL) return null
   const { t } = useLanguage()
   const { loggedIn, ready, count } = useFavorites()
   const [items, setItems] = useState([])

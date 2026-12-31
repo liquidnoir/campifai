@@ -11,7 +11,11 @@ import { usePlayer } from './PlayerProvider'
 // så titlen får plads på en smal skærm.
 //   track: nummeret (se PlayerProvider). releaseId bruges til delingslinket.
 //   genre: valgfri — viser "Start radio" for genren
+import { IS_CLASSICAL } from '../lib/site'
+
 export default function TrackMenu({ track, genre }) {
+  // Claudehoven har hverken favoritter eller playlister — kun smagsprøver og download ved køb
+  if (IS_CLASSICAL) return null
   const { t } = useLanguage()
   const player = usePlayer()
   const [open, setOpen] = useState(false)

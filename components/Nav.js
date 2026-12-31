@@ -48,7 +48,7 @@ export default function Nav() {
           {!IS_CLASSICAL && <a href="https://fest.webuiltother.com">{t('nav.festival')}</a>}
           {session ? (
             <>
-              <Link href="/playlists" className="hide-in-app">{t('nav.playlists')}</Link>
+              {!IS_CLASSICAL && <Link href="/playlists" className="hide-in-app">{t('nav.playlists')}</Link>}
               {canPublish(role) && <Link href="/dashboard">{t('nav.releases')}</Link>}
               {role === 'admin' && <Link href="/admin">{t('nav.admin')}</Link>}
               <Link href="/account" className="hide-in-app">{t('nav.account')}</Link>
