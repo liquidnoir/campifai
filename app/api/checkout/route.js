@@ -4,7 +4,7 @@ import { getAdminClient, getUserFromRequest } from '../../../lib/serverSupabase'
 import { CURRENCY, parseAmountToCents } from '../../../lib/pricing'
 import { translations } from '../../../lib/translations'
 import { SITE } from '../../../lib/siteInfo'
-import { MUSIC_TAX_CODE, SALES_OPEN, canSellTo } from '../../../lib/managedSales'
+import { MUSIC_TAX_CODE, SALES_OPEN, STRIPE_PRODUCTS, canSellTo } from '../../../lib/managedSales'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -118,7 +118,9 @@ export async function POST(req) {
             unit_amount: parsed.cents,
             // Prisen er med moms: køberen betaler det valgte beløb, og Stripe trækker momsen ud af det
             tax_behavior: 'inclusive',
-            product_data: { name: `${SITE_NAME} — ${title}`, tax_code: MUSIC_TAX_CODE },
+            ...(STRIPE_PRODUCTS[releaseId] && scope === 'release'
+              ? { product: STRIPE_PRODUCTS[releaseId] }
+              : { product_data: { name: `${SITE_NAME} — ${title}`, tax_code: MUSIC_TAX_CODE } }),
           },
         },
       ],

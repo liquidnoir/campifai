@@ -241,7 +241,9 @@ export default function TenthLanding() {
           {ready && !hasAccess && !onSale && <p className="tenth-soon">{x.soon}</p>}
           {onSale && !hasAccess && (
             <>
-              {rules && <p className="tenth-price">{x.priceFrom(formatEur(rules.minCents, lang), formatEur(rules.suggestedCents, lang))}</p>}
+              {rules && <p className="tenth-price">{rules.minCents === rules.maxCents
+                ? x.priceFixed(formatEur(rules.minCents, lang))
+                : x.priceFrom(formatEur(rules.minCents, lang), formatEur(rules.suggestedCents, lang))}</p>}
               <p className="notice">{x.delivery}</p>
               <p className="notice">{x.seller(operatorBlock())} <Link href="/terms#purchases" style={{ textDecoration: 'underline' }}>{x.terms}</Link></p>
               {session ? (

@@ -158,7 +158,7 @@ export default function PurchaseGate({ scope, releaseId, collectionId, releaseTy
 
       {purchasesEnabled && cardOpen && rules && (
         <form onSubmit={handleCard} style={{ marginTop: 16 }}>
-          <div className="field" style={{ maxWidth: 260 }}>
+          {rules.minCents !== rules.maxCents && <div className="field" style={{ maxWidth: 260 }}>
             <label htmlFor={`amount-${scope}`}>
               {rules.minCents === 0
                 ? t('purchase.card.amountLabel')
@@ -180,7 +180,7 @@ export default function PurchaseGate({ scope, releaseId, collectionId, releaseTy
               />
               <span className="notice" style={{ margin: 0 }}>EUR</span>
             </div>
-          </div>
+          </div>}
           {needsWaiver && (
             <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, marginBottom: 12 }}>
               <input
