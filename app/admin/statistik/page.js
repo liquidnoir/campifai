@@ -176,11 +176,6 @@ export default function AdminStatsPage() {
             <KpiCard
               label={t('stats.kpi.newUsers')}
               value={formatInt(o.kpi.newUsers, lang)}
-              sub={
-                o.kpi.pendingPublishers > 0 ? (
-                  <Link href="/admin">{t('stats.kpi.pending', { count: o.kpi.pendingPublishers })}</Link>
-                ) : null
-              }
             />
           </div>
           {o.kpi.otherCurrencyPayments > 0 && (

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '../lib/supabase'
-import { LANDING_RELEASE_ID } from '../lib/site'
+import { BUY_QUERY, LANDING_RELEASE_ID } from '../lib/site'
 import { MOVEMENTS, TENTH_SECONDS, TENTH_TEXT } from '../lib/tenth'
 import BARS from '../lib/tenthBars.json'
 import { getAppSettings } from '../lib/appSettings'
@@ -190,7 +190,12 @@ export default function TenthLanding() {
             <PlayIcon playing={active !== null && playing} />
             {active !== null && playing ? x.pause : x.listen}
           </button>
-          <a href="#buy" className="btn ghost">{x.buy}</a>
+          {/* Uden login går købet over login eller oprettelse af konto og derfra tilbage hertil */}
+          {session === null ? (
+            <Link href={`/login${BUY_QUERY}`} className="btn ghost">{x.buy}</Link>
+          ) : (
+            <a href="#buy" className="btn ghost">{x.buy}</a>
+          )}
         </div>
         {videoError && <p className="error-msg" role="alert">{x.videoError}</p>}
       </section>
@@ -252,8 +257,8 @@ export default function TenthLanding() {
               ) : (
                 <>
                   <div className="tenth-actions">
-                    <Link href="/signup" className="btn">{x.signup}</Link>
-                    <Link href="/login" className="btn ghost">{x.login}</Link>
+                    <Link href={`/signup${BUY_QUERY}`} className="btn">{x.signup}</Link>
+                    <Link href={`/login${BUY_QUERY}`} className="btn ghost">{x.login}</Link>
                   </div>
                   <p className="notice">{x.needAccount}</p>
                 </>

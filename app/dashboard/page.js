@@ -718,7 +718,7 @@ export default function Dashboard() {
       <section>
         <h2>{t('nav.releases')}</h2>
         <p className="notice" style={{ marginTop: 12 }}>
-          {profile.publisher_requested ? t('dashboard.listenerPending') : t('dashboard.listenerBlocked')}
+          {t('dashboard.listenerBlocked')}
         </p>
         <p style={{ marginTop: 12 }}>
           <Link href="/account">{t('nav.account')}</Link>

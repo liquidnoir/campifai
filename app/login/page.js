@@ -3,7 +3,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
-import { AFTER_LOGIN } from '../../lib/site'
+import { useBuyIntent } from '../../lib/useBuyIntent'
 import { useLanguage } from '../../components/LanguageProvider'
 
 export default function Login() {
@@ -13,6 +13,7 @@ export default function Login() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const router = useRouter()
+  const { buying, query, next } = useBuyIntent()
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -28,12 +29,13 @@ export default function Login() {
       setError(signInError.message)
       return
     }
-    router.push(AFTER_LOGIN)
+    router.push(next)
   }
 
   return (
     <section>
       <h2>{t('login.title')}</h2>
+      {buying && <p style={{ marginTop: 10 }}>{t('login.toBuy')}</p>}
       <form onSubmit={handleSubmit} className="panel" style={{ maxWidth: 420, marginTop: 18 }}>
         <div className="field">
           <label htmlFor="email">{t('login.email')}</label>
@@ -48,6 +50,10 @@ export default function Login() {
           {loading ? t('login.loggingIn') : t('login.title')}
         </button>
       </form>
+      <p style={{ marginTop: 18 }}>
+        {t('login.noAccount')}{' '}
+        <Link href={`/signup${query}`} style={{ textDecoration: 'underline' }}>{t('signup.title')}</Link>
+      </p>
       <p style={{ marginTop: 14 }}>
         <Link href="/forgot-password">{t('login.forgot')}</Link>
       </p>

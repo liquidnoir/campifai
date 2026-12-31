@@ -3,8 +3,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
-import { AFTER_LOGIN } from '../../lib/site'
-import { MAX_ARTISTS } from '../../lib/shared'
+import { useBuyIntent } from '../../lib/useBuyIntent'
 import { useLanguage } from '../../components/LanguageProvider'
 
 export default function Signup() {
@@ -12,11 +11,11 @@ export default function Signup() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
-  const [role, setRole] = useState('listener')
   const [accepted, setAccepted] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const router = useRouter()
+  const { buying, query, next } = useBuyIntent()
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -43,9 +42,8 @@ export default function Signup() {
     if (data.user) {
       const { error: profileError } = await supabase.from('profiles').insert({
         id: data.user.id,
-        // Alle starter som lyttere. Ønsker man at blive publisher, skal en admin godkende det.
+        // Alle starter som lyttere. Kun en admin kan give en bruger en anden rolle.
         role: 'listener',
-        publisher_requested: role === 'publisher',
         display_name: displayName.trim(),
       })
       if (profileError) {
@@ -55,31 +53,14 @@ export default function Signup() {
       }
     }
     setLoading(false)
-    router.push(AFTER_LOGIN)
+    router.push(next)
   }
 
   return (
     <section>
       <h2>{t('signup.title')}</h2>
+      {buying && <p style={{ marginTop: 10 }}>{t('signup.toBuy')}</p>}
       <form onSubmit={handleSubmit} className="panel" style={{ maxWidth: 420, marginTop: 18 }}>
-        <div className="field">
-          <label>{t('signup.iAm')}</label>
-          <div style={{ display: 'flex', gap: 18, fontSize: 14 }}>
-            <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-              <input type="radio" checked={role === 'listener'} onChange={() => setRole('listener')} />
-              {t('role.listener')}
-            </label>
-            <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-              <input type="radio" checked={role === 'publisher'} onChange={() => setRole('publisher')} />
-              {t('role.publisher')}
-            </label>
-          </div>
-          {role === 'publisher' && (
-            <div className="notice" style={{ marginTop: 6 }}>
-              {t('signup.publisherHint', { max: MAX_ARTISTS })}
-            </div>
-          )}
-        </div>
         <div className="field">
           <label htmlFor="name">{t('signup.name')}</label>
           <input id="name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
@@ -111,6 +92,10 @@ export default function Signup() {
           {loading ? t('signup.creating') : t('signup.title')}
         </button>
       </form>
+      <p style={{ marginTop: 18 }}>
+        {t('signup.haveAccount')}{' '}
+        <Link href={`/login${query}`} style={{ textDecoration: 'underline' }}>{t('login.title')}</Link>
+      </p>
     </section>
   )
 }
