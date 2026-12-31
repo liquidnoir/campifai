@@ -4,6 +4,7 @@ import { getAdminClient, getUserFromRequest } from '../../../lib/serverSupabase'
 import { CURRENCY, parseAmountToCents } from '../../../lib/pricing'
 import { translations } from '../../../lib/translations'
 import { SITE } from '../../../lib/siteInfo'
+import { MUSIC_TAX_CODE, SALES_OPEN, canSellTo } from '../../../lib/managedSales'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -43,7 +44,7 @@ export async function POST(req) {
     .select('purchases_enabled')
     .eq('id', 1)
     .maybeSingle()
-  if (settings && settings.purchases_enabled === false) return json({ error: 'purchases_disabled' }, 403)
+  if (!SALES_OPEN || (settings && settings.purchases_enabled === false)) return json({ error: 'purchases_disabled' }, 403)
 
   let body
   try {
@@ -92,6 +93,8 @@ export async function POST(req) {
   // (Gratis oplåsning, 0 EUR, er ikke et køb og kræver intet samtykke.)
   const isPaid = parsed.cents > 0
   if (isPaid && consent !== true) return json({ error: 'consent_required' }, 400)
+  // Vi sælger kun, hvor Stripe overtager momsen
+  if (isPaid && !canSellTo(req.headers.get('x-vercel-ip-country'))) return json({ error: 'country_unsupported' }, 403)
   const locale = lang === 'da' ? 'da' : 'en'
 
   const metadata = { user_id: user.id, scope }
@@ -113,7 +116,9 @@ export async function POST(req) {
           price_data: {
             currency: CURRENCY,
             unit_amount: parsed.cents,
-            product_data: { name: `${SITE_NAME} — ${title}` },
+            // Prisen er med moms: køberen betaler det valgte beløb, og Stripe trækker momsen ud af det
+            tax_behavior: 'inclusive',
+            product_data: { name: `${SITE_NAME} — ${title}`, tax_code: MUSIC_TAX_CODE },
           },
         },
       ],
@@ -124,11 +129,10 @@ export async function POST(req) {
       locale,
       ...(isPaid
         ? {
-            custom_text: { submit: { message: translations[locale]['purchase.stripeWaiver'] } },
-            // Loven kræver, at samtykket og tabet af fortrydelsesretten bekræftes på et varigt medium. Stripe sender
-            // kvitteringen på e-mail, så snart der er betalt, og beskrivelsen herunder står på den.
+            // Stripe er sælger over for skattemyndighederne og sender selv kvittering og faktura. Er Managed Payments ikke
+            // slået til på kontoen, afviser Stripe købet, så der kan aldrig sælges uden moms ved en fejl.
+            managed_payments: { enabled: true },
             payment_intent_data: {
-              ...(user.email ? { receipt_email: user.email } : {}),
               description: translations[locale]['purchase.receiptConfirmation']
                 .replace('{title}', title)
                 .replace('{terms}', `${origin}/terms`),

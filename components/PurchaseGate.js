@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { DONATION_OPTIONS, recordPurchase } from '../lib/purchases'
 import { centsToInput, formatEur, getPricingRules, parseAmountToCents } from '../lib/pricing'
 import { getAppSettings } from '../lib/appSettings'
+import { SALES_OPEN } from '../lib/managedSales'
 import { useLanguage } from './LanguageProvider'
 
 // hasAccess: bool | null (null = tjekker stadig)
@@ -98,7 +99,9 @@ export default function PurchaseGate({ scope, releaseId, collectionId, releaseTy
               ? t('purchase.waiverRequired')
               : body.error === 'purchases_disabled'
                 ? t('purchase.card.disabled')
-                : t('purchase.card.failed')
+                : body.error === 'country_unsupported'
+                  ? t('purchase.card.country')
+                  : t('purchase.card.failed')
         )
         setCardBusy(false)
         return
@@ -117,7 +120,8 @@ export default function PurchaseGate({ scope, releaseId, collectionId, releaseTy
   if (hasAccess === null || settings === null) return <p className="notice">{t('common.loading')}</p>
   if (hasAccess) return null
 
-  const { purchasesEnabled, donationsEnabled } = settings
+  const purchasesEnabled = settings.purchasesEnabled && SALES_OPEN
+  const { donationsEnabled } = settings
 
   if (!purchasesEnabled && !donationsEnabled) {
     return (
@@ -194,6 +198,7 @@ export default function PurchaseGate({ scope, releaseId, collectionId, releaseTy
               </span>
             </label>
           )}
+          {needsWaiver && <p className="notice" style={{ marginBottom: 12 }}>{t('purchase.linkRefund')}</p>}
           <button className="btn" type="submit" disabled={cardBusy}>
             {cardBusy ? t('purchase.card.redirecting') : t('purchase.card.continue')}
           </button>
