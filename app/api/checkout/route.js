@@ -108,6 +108,15 @@ export async function POST(req) {
   try {
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
     const origin = getOrigin(req)
+    // Er varen oprettet i Stripe, kommer beløbet derfra og ikke fra siden. Momsen lægger Stripe oveni.
+    const productId = scope === 'release' ? STRIPE_PRODUCTS[releaseId] : null
+    let unitAmount = parsed.cents
+    if (productId) {
+      const product = await stripe.products.retrieve(productId, { expand: ['default_price'] })
+      const price = product.default_price
+      if (!product.active || !price?.active || price.currency !== CURRENCY || !price.unit_amount) throw new Error('Stripe-varen mangler en gyldig pris')
+      unitAmount = price.unit_amount
+    }
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       line_items: [
@@ -115,13 +124,10 @@ export async function POST(req) {
           quantity: 1,
           price_data: {
             currency: CURRENCY,
-            unit_amount: parsed.cents,
-            // Varer oprettet i Stripe har fast pris plus moms: Stripe lægger momsen for købers land oveni.
-            // Ellers er prisen med moms, og Stripe trækker momsen ud af beløbet.
-            tax_behavior: scope === 'release' && STRIPE_PRODUCTS[releaseId] ? 'exclusive' : 'inclusive',
-            ...(STRIPE_PRODUCTS[releaseId] && scope === 'release'
-              ? { product: STRIPE_PRODUCTS[releaseId] }
-              : { product_data: { name: `${SITE_NAME} — ${title}`, tax_code: MUSIC_TAX_CODE } }),
+            unit_amount: unitAmount,
+            // Varer fra Stripe får momsen lagt oveni. Ellers er prisen med moms, og Stripe trækker den ud af beløbet.
+            tax_behavior: productId ? 'exclusive' : 'inclusive',
+            ...(productId ? { product: productId } : { product_data: { name: `${SITE_NAME} — ${title}`, tax_code: MUSIC_TAX_CODE } }),
           },
         },
       ],
