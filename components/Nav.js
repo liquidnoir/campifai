@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../lib/supabase'
 import { canPublish } from '../lib/shared'
-import { IS_CLASSICAL, SITE_NAME } from '../lib/site'
+import { IS_CLASSICAL, LANDING_RELEASE_ID, SITE_NAME } from '../lib/site'
 import { useLanguage } from './LanguageProvider'
 
 export default function Nav() {
@@ -44,7 +44,7 @@ export default function Nav() {
       <div className="top-inner">
         <Link href="/" className="logo">{SITE_NAME}</Link>
         <nav style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-          <Link href="/" className="hide-in-app">{t('nav.browse')}</Link>
+          {!LANDING_RELEASE_ID && <Link href="/" className="hide-in-app">{t('nav.browse')}</Link>}
           {!IS_CLASSICAL && <a href="https://fest.webuiltother.com">{t('nav.festival')}</a>}
           {session ? (
             <>

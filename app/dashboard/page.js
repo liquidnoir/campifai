@@ -21,6 +21,7 @@ import PriceFields from '../../components/PriceFields'
 import BulkTrackUpload from '../../components/BulkTrackUpload'
 import ClassicalTrackUpload from '../../components/ClassicalTrackUpload'
 import WorksEditor from '../../components/WorksEditor'
+import ScoreUpload from '../../components/ScoreUpload'
 import { CLASSICAL_GENRE, CLASSICAL_MAX_UPLOAD_MB, IS_CLASSICAL } from '../../lib/site'
 import { checkClassicalFile, discardUploads, removeFull, uploadClassicalFiles } from '../../lib/classicalFiles'
 import { formatLabelFromPath, isVideoPath } from '../../lib/mediaFiles'
@@ -458,7 +459,11 @@ export default function Dashboard() {
           if (fullError) throw fullError
         }
       }
-      if (r.cover_path) {
+      if (IS_CLASSICAL && r.score_pdf_path) {
+        const { error: scoreError } = await removeFull(supabase, [r.score_pdf_path])
+        if (scoreError) throw scoreError
+      }
+      if (r.cover_path && !r.cover_path.startsWith('/')) {
         await supabase.storage.from('images').remove([r.cover_path])
       }
       const { error } = await supabase.from('releases').delete().eq('id', r.id)
@@ -956,6 +961,7 @@ export default function Dashboard() {
                       onChanged={() => loadAll(session.user.id)}
                     />
                   )}
+                  {IS_CLASSICAL && <ScoreUpload release={r} onChanged={() => loadAll(session.user.id)} />}
                   <h4 style={{ fontSize: 14, margin: '24px 0 12px' }}>{t('dashboard.releases.tracksHeading')}</h4>
                   {releaseTracks.length === 0 && (
                     <p className="notice" style={{ marginBottom: 12 }}>{t('dashboard.releases.noTracksYet')}</p>

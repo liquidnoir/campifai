@@ -12,7 +12,11 @@ import HeroImage from '../components/HeroImage'
 import EmptyState from '../components/EmptyState'
 import { GridSkeleton, ListSkeleton } from '../components/Skeletons'
 import ClassicalHome from '../components/ClassicalHome'
-import { IS_CLASSICAL } from '../lib/site'
+import dynamic from 'next/dynamic'
+import { IS_CLASSICAL, LANDING_RELEASE_ID } from '../lib/site'
+
+// Hentes kun, når siden vises, så hovedsiden ikke bærer koden med
+const TenthLanding = dynamic(() => import('../components/TenthLanding'))
 
 function CoverTile({ imageUrl, color, label }) {
   if (imageUrl) {
@@ -76,6 +80,7 @@ function ArtistRow({ artist }) {
 
 // Hovedsiden og den klassiske side har hver sin forside (se lib/site.js)
 export default function Home() {
+  if (LANDING_RELEASE_ID) return <TenthLanding />
   return IS_CLASSICAL ? <ClassicalHome /> : <MainHome />
 }
 

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
+import { AFTER_LOGIN } from '../../lib/site'
 import { useLanguage } from '../../components/LanguageProvider'
 
 export default function Login() {
@@ -27,7 +28,7 @@ export default function Login() {
       setError(signInError.message)
       return
     }
-    router.push('/')
+    router.push(AFTER_LOGIN)
   }
 
   return (

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
+import { AFTER_LOGIN } from '../../lib/site'
 import { MAX_ARTISTS } from '../../lib/shared'
 import { useLanguage } from '../../components/LanguageProvider'
 
@@ -54,7 +55,7 @@ export default function Signup() {
       }
     }
     setLoading(false)
-    router.push('/')
+    router.push(AFTER_LOGIN)
   }
 
   return (

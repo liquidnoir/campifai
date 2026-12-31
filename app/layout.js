@@ -1,5 +1,6 @@
 import './globals.css'
-import { IS_CLASSICAL, SITE_NAME } from '../lib/site'
+import { IS_CLASSICAL, LANDING_RELEASE_ID, SITE_NAME } from '../lib/site'
+import { SITE } from '../lib/siteInfo'
 import { Fraunces, Space_Grotesk } from 'next/font/google'
 import Nav from '../components/Nav'
 import AuthGate from '../components/AuthGate'
@@ -23,9 +24,23 @@ const spaceGrotesk = Space_Grotesk({
   variable: '--font-space-grotesk',
 })
 
+const LANDING_TITLE = `The Tenth: a symphony after Beethoven's sketches | ${SITE_NAME}`
+const LANDING_DESCRIPTION = 'Hear excerpts with the score on screen. Buy the complete symphony and get the full score as a PDF.'
+
 export const metadata = {
-  title: SITE_NAME,
-  description: IS_CLASSICAL ? 'Classical music straight from the artist to you' : 'Music straight from the artist to you',
+  ...(LANDING_RELEASE_ID
+    ? {
+        metadataBase: new URL(SITE.siteUrl),
+        title: LANDING_TITLE,
+        description: LANDING_DESCRIPTION,
+        // Billedet og teksten, der vises, når siden deles
+        openGraph: { type: 'website', siteName: SITE_NAME, title: LANDING_TITLE, description: LANDING_DESCRIPTION, images: [{ url: '/the-tenth/og.jpg', width: 1200, height: 630 }] },
+        twitter: { card: 'summary_large_image' },
+      }
+    : {
+        title: SITE_NAME,
+        description: IS_CLASSICAL ? 'Classical music straight from the artist to you' : 'Music straight from the artist to you',
+      }),
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',

@@ -12,7 +12,9 @@ import { useLanguage } from '../../../components/LanguageProvider'
 import ShareButton from '../../../components/ShareButton'
 import TrackList from '../../../components/TrackList'
 import TrackMenu from '../../../components/TrackMenu'
-import { IS_CLASSICAL } from '../../../lib/site'
+import { IS_CLASSICAL, LANDING_RELEASE_ID } from '../../../lib/site'
+import dynamic from 'next/dynamic'
+import ClassicalDownload from '../../../components/ClassicalDownload'
 import { orderTracksByWork, workLabel, workSeconds } from '../../../lib/works'
 import { formatClock } from '../../../lib/playerQueue'
 import LoginPrompt from '../../../components/LoginPrompt'
@@ -22,6 +24,9 @@ import { useDurations, splitTotal } from '../../../lib/useDurations'
 import PurchaseGate from '../../../components/PurchaseGate'
 import PaymentReturn from '../../../components/PaymentReturn'
 import ReportLink from '../../../components/ReportLink'
+
+// Hentes kun, når siden vises, så hovedsiden ikke bærer koden med
+const TenthLanding = dynamic(() => import('../../../components/TenthLanding'))
 
 // Hvor længe et afspilningslink er gyldigt (6 timer)
 
@@ -60,7 +65,7 @@ function ReleaseContent() {
     const { data: releaseData } = await supabase
       .from('releases')
       .select(
-        'id, title, type, color, cover_path, genre, is_classical, artist_id, publisher_id, price_min_cents, price_suggested_cents, price_max_cents, artists ( name ), profiles ( display_name )'
+        'id, title, type, color, cover_path, genre, is_classical, artist_id, publisher_id, price_min_cents, price_suggested_cents, price_max_cents, score_pdf_path, artists ( name ), profiles ( display_name )'
       )
       .eq('id', id)
       .single()
@@ -264,7 +269,8 @@ function ReleaseContent() {
             hasAccess={hasAccess}
             onGranted={checkAccess}
           />
-          {hasAccess === true && (
+          {hasAccess === true && IS_CLASSICAL && <ClassicalDownload release={release} tracks={tracks} />}
+          {hasAccess === true && !IS_CLASSICAL && (
             <div style={{ marginBottom: 20 }}>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                 <select
@@ -333,11 +339,17 @@ function ReleaseContent() {
   )
 }
 
+// Den fremhævede udgivelse på den klassiske side har sin egen landingsside
+function ReleaseOrLanding() {
+  const { id } = useParams()
+  return LANDING_RELEASE_ID && id === LANDING_RELEASE_ID ? <TenthLanding /> : <ReleaseContent />
+}
+
 export default function ReleasePage() {
   const { t } = useLanguage()
   return (
     <Suspense fallback={<p className="notice">{t('common.loading')}</p>}>
-      <ReleaseContent />
+      <ReleaseOrLanding />
     </Suspense>
   )
 }

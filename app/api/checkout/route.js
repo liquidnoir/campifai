@@ -123,7 +123,17 @@ export async function POST(req) {
       customer_email: user.email || undefined,
       locale,
       ...(isPaid
-        ? { custom_text: { submit: { message: translations[locale]['purchase.stripeWaiver'] } } }
+        ? {
+            custom_text: { submit: { message: translations[locale]['purchase.stripeWaiver'] } },
+            // Loven kræver, at samtykket og tabet af fortrydelsesretten bekræftes på et varigt medium. Stripe sender
+            // kvitteringen på e-mail, så snart der er betalt, og beskrivelsen herunder står på den.
+            payment_intent_data: {
+              ...(user.email ? { receipt_email: user.email } : {}),
+              description: translations[locale]['purchase.receiptConfirmation']
+                .replace('{title}', title)
+                .replace('{terms}', `${origin}/terms`),
+            },
+          }
         : {}),
       metadata,
     })

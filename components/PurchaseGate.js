@@ -11,14 +11,15 @@ import { useLanguage } from './LanguageProvider'
 // releaseType: KUN relevant når scope === 'release' — skal være den ægte type
 //   (single/ep/album) fra databasen, da den styrer minimums- og forslagsprisen.
 // priceOverrides: udgivelsen selv (med publisherens egne priser, hvis de er sat); bruges kun for scope "release"
+// cardOnly: vis kun betalingsformularen, åben med det samme (landingssiden har sin egen tekst over den)
 // onGranted: kaldes efter et gennemført donations-"køb", så forælderen kan opdatere adgangen
-export default function PurchaseGate({ scope, releaseId, collectionId, releaseType, priceOverrides, hasAccess, onGranted }) {
+export default function PurchaseGate({ scope, releaseId, collectionId, releaseType, priceOverrides, hasAccess, onGranted, cardOnly = false }) {
   const { t, lang } = useLanguage()
   const rules = getPricingRules(scope, releaseType, priceOverrides)
   const [settings, setSettings] = useState(null) // null = henter stadig
   const [busyKey, setBusyKey] = useState('')
   const [error, setError] = useState('')
-  const [cardOpen, setCardOpen] = useState(false)
+  const [cardOpen, setCardOpen] = useState(cardOnly)
   const [amount, setAmount] = useState(rules ? centsToInput(rules.suggestedCents, lang) : '')
   const [cardBusy, setCardBusy] = useState(false)
   const [waiverAccepted, setWaiverAccepted] = useState(false)
@@ -128,10 +129,10 @@ export default function PurchaseGate({ scope, releaseId, collectionId, releaseTy
 
   return (
     <div className="panel" style={{ marginBottom: 20 }}>
-      <p className="notice" style={{ marginBottom: 12 }}>
+      {!cardOnly && <p className="notice" style={{ marginBottom: 12 }}>
         {t('purchase.supportPrompt')}
-      </p>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      </p>}
+      {!cardOnly && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {donationsEnabled &&
           DONATION_OPTIONS.map((o) => (
             <button
@@ -149,7 +150,7 @@ export default function PurchaseGate({ scope, releaseId, collectionId, releaseTy
             {scope === 'collection' ? t('purchase.buyCollection') : t('purchase.payByCard')}
           </button>
         )}
-      </div>
+      </div>}
 
       {purchasesEnabled && cardOpen && rules && (
         <form onSubmit={handleCard} style={{ marginTop: 16 }}>
