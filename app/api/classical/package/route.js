@@ -4,6 +4,7 @@ import { presignGet, r2Config } from '../../../../lib/serverR2'
 import { userCanDownload } from '../../../../lib/serverAccess'
 import { musicUrl } from '../../../../lib/music'
 import { orderConfirmation } from '../../../../lib/orderConfirmation'
+import { localTitle } from '../../../../lib/tenth'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -50,7 +51,7 @@ export async function POST(req) {
 
   const files = []
   for (const [i, tr] of (tracks || []).entries()) {
-    const base = `${String(i + 1).padStart(2, '0')} - ${clean(tr.title)}`
+    const base = `${String(i + 1).padStart(2, '0')} - ${clean(localTitle(tr.title, lang))}`
     const full = (format === 'wav' && tr.full_wav_path) || tr.full_mp3_path || tr.full_wav_path
     if (full) {
       const name = `${base}.${full.split('.').pop()}`
@@ -62,7 +63,7 @@ export async function POST(req) {
   }
   if (files.length === 0) return json({ error: 'no_files' }, 409)
   if (release.score_pdf_path) {
-    const name = `${clean(release.title)} - score.pdf`
+    const name = `${clean(localTitle(release.title, lang))} - score.pdf`
     files.push({ name, url: presignGet(cfg, release.score_pdf_path, name) })
   }
 
@@ -79,7 +80,7 @@ export async function POST(req) {
     } catch (err) {
       console.error('package: kunne ikke hente samtykket hos Stripe', err)
     }
-    confirmation = orderConfirmation({ payment, consentAt, release, files, email: user.email, lang })
+    confirmation = orderConfirmation({ payment, consentAt, release: { ...release, title: localTitle(release.title, lang) }, files, email: user.email, lang })
   }
   return json({ files, confirmation })
 }
