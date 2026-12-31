@@ -414,13 +414,15 @@ section { padding: 36px 0; }
 @font-face { font-family: 'Schola'; src: url('/the-tenth/schola-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
 @font-face { font-family: 'Schola'; src: url('/the-tenth/schola-bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 .tenth { --paper: #f0e4cd; --brass: #c8b696; --note: #e2543e; font-family: 'Schola', Georgia, serif; font-size: 17px; line-height: 1.6; color: var(--paper); }
-.tenth section { padding: 0; }
+/* Filmen fylder hele bredden, resten følger sidens almindelige spalte */
+.wrap:has(> .tenth) { max-width: none; padding-left: 0; padding-right: 0; }
+.tenth section { max-width: 900px; margin-left: auto; margin-right: auto; padding: 0 max(20px, var(--safe-right)) 0 max(20px, var(--safe-left)); }
 .tenth h1, .tenth h2 { font-family: 'Schola', Georgia, serif; font-weight: 700; text-wrap: balance; }
 .tenth .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 20px; font-family: var(--font-space-grotesk), sans-serif; font-size: 15px; border-color: var(--paper); }
 .tenth .btn:not(.ghost) { background: var(--paper); color: #130f0d; }
 .tenth .notice, .tenth .error-msg, .tenth .field, .tenth .panel { font-family: var(--font-space-grotesk), sans-serif; }
 .tenth .notice { color: #b3a68f; font-size: 14px; }
-.tenth-film, .tenth-map { margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw); background: #130f0d; }
+.tenth-film, .tenth-map { background: #130f0d; }
 .tenth-film video { display: block; width: 100%; aspect-ratio: 1280 / 656; max-height: calc(100svh - 440px); min-height: 200px; object-fit: cover; background: #2a2119; }
 .tenth-map { padding-bottom: 12px; }
 .tenth-map-bars { position: relative; height: 84px; }
