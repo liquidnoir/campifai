@@ -440,6 +440,7 @@ section { padding: 36px 0; }
 .tenth .tenth-title { display: grid; gap: 20px 40px; padding-top: 32px; }
 .tenth h1 { font-size: clamp(52px, 11vw, 104px); line-height: 0.95; white-space: nowrap; letter-spacing: -0.02em; }
 .tenth-sub { margin: 14px 0 0; max-width: 30ch; font-size: clamp(19px, 2.6vw, 25px); line-height: 1.35; font-style: italic; color: var(--brass); }
+.tenth-version { display: inline-block; white-space: nowrap; font-style: normal; font-size: 0.7em; border: 1px solid currentColor; border-radius: 999px; padding: 0 0.55em; vertical-align: 0.1em; }
 .tenth-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .tenth-play svg { width: 17px; height: 17px; }
 .tenth .tenth-movements { margin-top: 56px; }

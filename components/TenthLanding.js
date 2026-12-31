@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '../lib/supabase'
 import { BUY_QUERY, LANDING_RELEASE_ID } from '../lib/site'
-import { MOVEMENTS, TENTH_SECONDS, TENTH_TEXT } from '../lib/tenth'
+import { MOVEMENTS, TENTH_SECONDS, TENTH_TEXT, TENTH_VERSION } from '../lib/tenth'
 import BARS from '../lib/tenthBars.json'
 import { getAppSettings } from '../lib/appSettings'
 import { formatEur, getPricingRules } from '../lib/pricing'
@@ -184,7 +184,7 @@ export default function TenthLanding() {
 
       <section className="tenth-title">
         <h1>{x.title}</h1>
-        <p className="tenth-sub">{x.sub}</p>
+        <p className="tenth-sub">{x.sub} <span className="tenth-version">{TENTH_VERSION}</span></p>
         <div className="tenth-actions">
           <button type="button" className="btn tenth-play" onClick={() => choose(active ?? 0)}>
             <PlayIcon playing={active !== null && playing} />
@@ -230,7 +230,7 @@ export default function TenthLanding() {
       <section id="buy" className="tenth-buy">
         <img src="/the-tenth/cover.jpg" width="1400" height="1400" alt={x.coverAlt} loading="lazy" />
         <div className="tenth-buy-text">
-          <h2>{ready && hasAccess ? x.owned : x.buyHead}</h2>
+          <h2>{ready && hasAccess ? x.owned : x.buyHead} <span className="tenth-version">{TENTH_VERSION}</span></h2>
           <ul>
             {x.includes.map((line) => (
               <li key={line}>{line}</li>
