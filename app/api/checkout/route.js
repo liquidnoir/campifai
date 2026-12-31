@@ -116,8 +116,9 @@ export async function POST(req) {
           price_data: {
             currency: CURRENCY,
             unit_amount: parsed.cents,
-            // Prisen er med moms: køberen betaler det valgte beløb, og Stripe trækker momsen ud af det
-            tax_behavior: 'inclusive',
+            // Varer oprettet i Stripe har fast pris plus moms: Stripe lægger momsen for købers land oveni.
+            // Ellers er prisen med moms, og Stripe trækker momsen ud af beløbet.
+            tax_behavior: scope === 'release' && STRIPE_PRODUCTS[releaseId] ? 'exclusive' : 'inclusive',
             ...(STRIPE_PRODUCTS[releaseId] && scope === 'release'
               ? { product: STRIPE_PRODUCTS[releaseId] }
               : { product_data: { name: `${SITE_NAME} — ${title}`, tax_code: MUSIC_TAX_CODE } }),
