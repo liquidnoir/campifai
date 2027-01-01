@@ -46,7 +46,7 @@ export async function POST(req) {
   if (!(await userCanDownload(admin, user.id, release))) return json({ error: 'forbidden' }, 403)
 
   const { data: tracks } = await admin
-    .from('tracks').select('title, audio_path, full_mp3_path, full_wav_path')
+    .from('tracks').select('title, audio_path, full_mp3_path, full_wav_path, score_pdf_path')
     .eq('release_id', releaseId).order('position', { ascending: true }).order('created_at', { ascending: true })
 
   const files = []
@@ -62,9 +62,15 @@ export async function POST(req) {
     }
   }
   if (files.length === 0) return json({ error: 'no_files' }, 409)
-  if (release.score_pdf_path) {
-    const name = `${clean(localTitle(release.title, lang))} - score.pdf`
-    files.push({ name, url: presignGet(cfg, release.score_pdf_path, name) })
+  // Udgivelsens partitur hører til det første nummer uden eget partitur; andre versioner har deres eget
+  const main = tracks.find((tr) => !tr.score_pdf_path)
+  const scores = [
+    ...(release.score_pdf_path ? [[main?.title || release.title, release.score_pdf_path]] : []),
+    ...tracks.filter((tr) => tr.score_pdf_path).map((tr) => [tr.title, tr.score_pdf_path]),
+  ]
+  for (const [title, path] of scores) {
+    const name = `${clean(localTitle(title, lang))} - score.pdf`
+    files.push({ name, url: presignGet(cfg, path, name) })
   }
 
   // Bekræftelsen af købet og af, at fortrydelsesretten er bortfaldet, følger med, så køberen har den hos sig selv

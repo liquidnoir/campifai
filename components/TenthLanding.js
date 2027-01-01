@@ -3,8 +3,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '../lib/supabase'
 import { BUY_QUERY, LANDING_RELEASE_ID } from '../lib/site'
-import { MOVEMENTS, TENTH_SECONDS, TENTH_TEXT, TENTH_VERSION } from '../lib/tenth'
-import BARS from '../lib/tenthBars.json'
+import { TENTH_TEXT, VERSIONS } from '../lib/tenth'
+import BARS_A from '../lib/tenthBars.json'
+import BARS_B from '../lib/tenthBarsB.json'
 import { getAppSettings } from '../lib/appSettings'
 import { formatEur, getPricingRules } from '../lib/pricing'
 import { hasReleaseAccess } from '../lib/purchases'
@@ -22,12 +23,12 @@ function PlayIcon({ playing }) {
   return <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{playing ? PAUSE : PLAY}</svg>
 }
 
-// Symfoniens 853 takter som søjler: bredden er taktens varighed, højden er andelen af Beethovens noder
-function buildBars() {
+// Versionens takter som søjler: bredden er taktens varighed, højden er andelen af Beethovens noder
+function buildBars(BARS, seconds) {
   let all = ''
   let red = ''
   BARS.forEach(([start, share], i) => {
-    const end = i + 1 < BARS.length ? BARS[i + 1][0] : TENTH_SECONDS
+    const end = i + 1 < BARS.length ? BARS[i + 1][0] : seconds
     const w = Math.max(0.35, (end - start) * 0.72)
     all += `M${start} 96h${w.toFixed(2)}v4h-${w.toFixed(2)}z`
     if (share > 0) red += `M${start} 100h${w.toFixed(2)}v-${(8 + share * 0.86).toFixed(1)}h-${w.toFixed(2)}z`
@@ -44,10 +45,12 @@ export default function TenthLanding() {
   const [playing, setPlaying] = useState(false)
   const [clipTime, setClipTime] = useState(0)
   const [videoError, setVideoError] = useState(false)
-  const bars = useMemo(buildBars, [])
+  const [version, setVersion] = useState('a')
+  const { movements: MOVEMENTS, seconds: TENTH_SECONDS, label: versionLabel, poster } = VERSIONS[version]
+  const bars = useMemo(() => buildBars(version === 'b' ? BARS_B : BARS_A, TENTH_SECONDS), [version, TENTH_SECONDS])
 
   // ---- Uddrag. Videoelementet styres direkte, så afspilningen starter i selve trykket (kræves på iPhone) ----
-  function idle() {
+  function idle(key = version) {
     const v = videoRef.current
     setActive(null)
     setPlaying(false)
@@ -55,7 +58,8 @@ export default function TenthLanding() {
     if (!v) return
     v.muted = true
     v.loop = true
-    v.src = '/the-tenth/loop.mp4'
+    v.src = VERSIONS[key].loop
+    v.poster = VERSIONS[key].poster
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) v.play()?.catch?.(() => {})
   }
 
@@ -84,6 +88,21 @@ export default function TenthLanding() {
       if (err?.name !== 'AbortError') setVideoError(true)
     })
   }
+
+  function showVersion(key, scroll) {
+    if (key !== version) {
+      setVersion(key)
+      setVideoError(false)
+      idle(key)
+    }
+    if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  // Et link til ?version=b åbner siden med version B
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('version')?.toLowerCase() === 'b') showVersion('b')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const head = active === null ? null : MOVEMENTS[active].clip + clipTime
 
@@ -118,7 +137,7 @@ export default function TenthLanding() {
       .then(({ data }) => setRelease(data))
     supabase
       .from('tracks')
-      .select('id, title, full_wav_path')
+      .select('id, title, full_wav_path, score_pdf_path')
       .eq('release_id', LANDING_RELEASE_ID)
       .then(({ data }) => setTracks(data || []))
     return () => listener.subscription.unsubscribe()
@@ -146,14 +165,25 @@ export default function TenthLanding() {
   const ready = Boolean(release && settings) && hasAccess !== null
   // Pakken lover både musik og partitur, så den sælges kun, når begge dele er lagt op
   const onSale = ready && settings.purchasesEnabled && Boolean(release.score_pdf_path) && tracks.length > 0
+  // Version B er først en del af købet, når dens nummer med eget partitur er lagt op
+  const hasB = tracks.some((tr) => tr.score_pdf_path)
   const rules = release ? getPricingRules('release', release.type, release) : null
 
   return (
     <div className="tenth">
+      <div className="tenth-switch" role="group" aria-label={x.versionsLabel}>
+        {Object.entries(VERSIONS).map(([key, v]) => (
+          <button key={key} type="button" aria-pressed={version === key} onClick={() => showVersion(key)}>
+            <strong>{v.label}</strong>
+            <span>{x.versions[key].name}</span>
+          </button>
+        ))}
+      </div>
+
       <div className="tenth-film">
         <video
           ref={videoRef}
-          poster="/the-tenth/poster.jpg"
+          poster={poster}
           playsInline
           muted
           preload="metadata"
@@ -179,11 +209,11 @@ export default function TenthLanding() {
                 key={m.n}
                 type="button"
                 className={`tenth-seg${active === i ? ' on' : ''}`}
-                aria-label={active === i && playing ? x.pause : x.play(`${m.n}. ${x.names[i]}`)}
+                aria-label={active === i && playing ? x.pause : x.play(`${m.n}. ${x.names[version][i]}`)}
                 onClick={() => choose(i)}
               >
                 <span>{m.n}</span>
-                <span className="tenth-seg-name">{x.names[i]}</span>
+                <span className="tenth-seg-name">{x.names[version][i]}</span>
               </button>
             ))}
           </div>
@@ -196,7 +226,7 @@ export default function TenthLanding() {
 
       <section className="tenth-title">
         <h1>{x.title}</h1>
-        <p className="tenth-sub">{x.sub} <span className="tenth-version">{TENTH_VERSION}</span></p>
+        <p className="tenth-sub">{x.sub} <span className="tenth-version">{versionLabel}</span></p>
         <div className="tenth-actions">
           <button type="button" className="btn tenth-play" onClick={() => choose(active ?? 0)}>
             <PlayIcon playing={active !== null && playing} />
@@ -222,14 +252,29 @@ export default function TenthLanding() {
                 <span className="tenth-mv-play"><PlayIcon playing={active === i && playing} /></span>
                 <span className="tenth-mv-n">{m.n}</span>
                 <span className="tenth-mv-text">
-                  <strong>{x.names[i]}</strong>
-                  <span>{x.lines[i]}</span>
+                  <strong>{x.names[version][i]}</strong>
+                  <span>{x.lines[version][i]}</span>
                 </span>
                 <span className="tenth-mv-dur">{formatClock(m.end - m.start)}</span>
               </button>
             </li>
           ))}
         </ol>
+      </section>
+
+      <section className="tenth-versions">
+        <h2>{x.versionsHead}</h2>
+        <p>{x.versionsIntro}</p>
+        <div className="tenth-versions-grid">
+          {Object.entries(VERSIONS).map(([key, v]) => (
+            <article key={key}>
+              <h3>{x.versions[key].name} <span className="tenth-version">{v.label}</span></h3>
+              <p className="tenth-versions-facts">{x.versions[key].facts}</p>
+              <p>{x.versions[key].text}</p>
+              <button type="button" className="btn ghost" onClick={() => showVersion(key, true)}>{x.show(v.label)}</button>
+            </article>
+          ))}
+        </div>
       </section>
 
       <section className="tenth-story">
@@ -244,9 +289,9 @@ export default function TenthLanding() {
       <section id="buy" className="tenth-buy">
         <img src="/the-tenth/cover.jpg" width="1400" height="1400" alt={x.coverAlt} loading="lazy" />
         <div className="tenth-buy-text">
-          <h2>{ready && hasAccess ? x.owned : x.buyHead} <span className="tenth-version">{TENTH_VERSION}</span></h2>
+          <h2>{ready && hasAccess ? x.owned : x.buyHead} <span className="tenth-version">{hasB ? 'version A1 + B' : 'version A1'}</span></h2>
           <ul>
-            {x.includes.map((line) => (
+            {(hasB ? x.includesBoth : x.includes).map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>

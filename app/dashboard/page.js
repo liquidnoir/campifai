@@ -43,7 +43,7 @@ function tooBigMessage(bytes, t) {
 
 // De private fulde filer (klassisk) hørende til nogle numre
 function fullKeys(tracks) {
-  return tracks.flatMap((x) => [x.full_mp3_path, x.full_wav_path]).filter(Boolean)
+  return tracks.flatMap((x) => [x.full_mp3_path, x.full_wav_path, x.score_pdf_path]).filter(Boolean)
 }
 
 function Msg({ msg }) {
@@ -1084,6 +1084,9 @@ export default function Dashboard() {
                       <button className="btn ghost" type="button" onClick={() => deleteTrack(tr)}>
                         {t('common.delete')}
                       </button>
+                      {IS_CLASSICAL && (idx > 0 || tr.score_pdf_path) && (
+                        <ScoreUpload release={r} track={tr} onChanged={() => loadAll(session.user.id)} />
+                      )}
                     </div>
                   ))}
 

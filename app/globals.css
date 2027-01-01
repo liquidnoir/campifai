@@ -422,8 +422,20 @@ section { padding: 36px 0; }
 .tenth .btn:not(.ghost) { background: var(--paper); color: #130f0d; }
 .tenth .notice, .tenth .error-msg, .tenth .field, .tenth .panel { font-family: var(--font-space-grotesk), sans-serif; }
 .tenth .notice { color: #b3a68f; font-size: 14px; }
-.tenth-film, .tenth-map { background: #130f0d; }
-.tenth-film video { display: block; width: 100%; aspect-ratio: 1280 / 656; max-height: calc(100svh - 440px); min-height: 200px; object-fit: cover; background: #2a2119; }
+.tenth-switch, .tenth-film, .tenth-map { background: #130f0d; }
+.tenth-switch { display: flex; justify-content: center; gap: 8px; padding: 10px 12px; }
+.tenth-switch button { flex: 1 1 0; max-width: 260px; min-height: 52px; padding: 6px 10px; font: inherit; line-height: 1.25; color: var(--brass); background: none; border: 1px solid #4a4033; border-radius: 10px; cursor: pointer; }
+.tenth-switch button strong, .tenth-switch button span { display: block; }
+.tenth-switch button span { font-size: 13px; font-style: italic; }
+.tenth-switch button[aria-pressed="true"] { background: var(--paper); border-color: var(--paper); color: #130f0d; }
+.tenth .tenth-versions { margin-top: 72px; }
+.tenth-versions-grid { display: grid; gap: 28px 44px; margin-top: 20px; }
+@media (min-width: 720px) { .tenth-versions-grid { grid-template-columns: 1fr 1fr; } }
+.tenth-versions article { display: flex; flex-direction: column; align-items: flex-start; border-top: 1px solid #3b3227; padding-top: 16px; }
+.tenth-versions h3 { margin: 0 0 6px; font-size: 21px; line-height: 1.3; }
+.tenth-versions article p { margin: 0 0 14px; }
+.tenth-versions .tenth-versions-facts { color: var(--brass); font-size: 15px; }
+.tenth-film video { display: block; width: 100%; aspect-ratio: 1280 / 656; max-height: calc(100svh - 510px); min-height: 200px; object-fit: cover; background: #2a2119; }
 .tenth-map { padding-bottom: 12px; }
 .tenth-map-bars { position: relative; height: 84px; }
 .tenth-map-bars svg { position: absolute; inset: 0 0 32px; width: 100%; height: 52px; }

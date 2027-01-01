@@ -7,7 +7,10 @@ import { useLanguage } from './LanguageProvider'
 const MAX_SCORE_MB = 50
 
 // Partitur (PDF) på en klassisk udgivelse. Filen gemmes privat og følger med musikken, når man køber.
-export default function ScoreUpload({ release, onChanged }) {
+// Med "track" gælder partituret kun det nummer (en anden version med sine egne noder).
+export default function ScoreUpload({ release, track, onChanged }) {
+  const row = track || release
+  const table = track ? 'tracks' : 'releases'
   const { t } = useLanguage()
   const [progress, setProgress] = useState(null) // 0..1, mens der uploades
   const [error, setError] = useState('')
@@ -29,22 +32,22 @@ export default function ScoreUpload({ release, onChanged }) {
       setProgress(null)
       return
     }
-    const { error: saveError } = await supabase.from('releases').update({ score_pdf_path: up.key }).eq('id', release.id)
+    const { error: saveError } = await supabase.from(table).update({ score_pdf_path: up.key }).eq('id', row.id)
     if (saveError) {
       await removeFull(supabase, [up.key])
       setError(saveError.message)
       setProgress(null)
       return
     }
-    if (release.score_pdf_path) await removeFull(supabase, [release.score_pdf_path])
+    if (row.score_pdf_path) await removeFull(supabase, [row.score_pdf_path])
     setProgress(null)
     onChanged()
   }
 
   return (
-    <div style={{ marginTop: 24 }}>
-      <h4 style={{ fontSize: 14, margin: '0 0 8px' }}>{t('score.heading')}</h4>
-      <p className="notice" style={{ marginBottom: 10 }}>{t(release.score_pdf_path ? 'score.present' : 'score.missing')}</p>
+    <div style={{ marginTop: track ? 0 : 24, flexBasis: track ? '100%' : undefined, marginBottom: track ? 12 : 0 }}>
+      <h4 style={{ fontSize: 14, margin: '0 0 8px' }}>{track ? `${t('score.heading')}: ${track.title}` : t('score.heading')}</h4>
+      <p className="notice" style={{ marginBottom: 10 }}>{t(row.score_pdf_path ? 'score.present' : track ? 'score.trackMissing' : 'score.missing')}</p>
       <input
         type="file"
         accept="application/pdf,.pdf"
