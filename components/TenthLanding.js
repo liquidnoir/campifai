@@ -97,11 +97,14 @@ export default function TenthLanding() {
 
   useEffect(() => {
     if (!release || !STRIPE_PRODUCTS[release.id]) return
-    fetch(`/api/price?releaseId=${release.id}`)
+    let stale = false
+    setPrice(null)
+    fetch(`/api/price?releaseId=${release.id}&lang=${lang}`)
       .then((res) => (res.ok ? res.json() : null))
-      .then(setPrice)
-      .catch(() => setPrice(null))
-  }, [release])
+      .then((value) => !stale && setPrice(value))
+      .catch(() => {})
+    return () => { stale = true }
+  }, [release, lang])
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
@@ -251,7 +254,7 @@ export default function TenthLanding() {
           {onSale && !hasAccess && (
             <>
               {price && (
-                <p className="tenth-price">{(price.cents / 100).toLocaleString(lang === 'da' ? 'da-DK' : 'en-IE', { style: 'currency', currency: 'EUR' })}
+                <p className="tenth-price">{(price.cents / 100).toLocaleString(lang === 'da' ? 'da-DK' : 'en-IE', { style: 'currency', currency: price.currency.toUpperCase() })}
                   {!price.taxIncluded && ` ${x.plusVat}`}</p>
               )}
               {price && !price.taxIncluded && <p className="notice">{x.vatNote}</p>}

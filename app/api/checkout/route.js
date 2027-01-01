@@ -111,7 +111,7 @@ export async function POST(req) {
     const origin = getOrigin(req)
     // Er varen oprettet i Stripe, kommer beløbet derfra og ikke fra siden. Momsen lægger Stripe oveni.
     const productId = scope === 'release' ? STRIPE_PRODUCTS[releaseId] : null
-    const listed = productId ? await stripePrice(stripe, productId) : null
+    const listed = productId ? await stripePrice(stripe, productId, locale) : null
     const unitAmount = listed ? listed.cents : parsed.cents
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
@@ -119,7 +119,7 @@ export async function POST(req) {
         {
           quantity: 1,
           price_data: {
-            currency: CURRENCY,
+            currency: listed ? listed.currency : CURRENCY,
             unit_amount: unitAmount,
             // Varer fra Stripe får momsen lagt oveni, med mindre prisen dér er markeret inklusive moms. Ellers er prisen med moms, og Stripe trækker den ud af beløbet.
             tax_behavior: listed && !listed.taxIncluded ? 'exclusive' : 'inclusive',
