@@ -198,7 +198,6 @@ export default function PurchaseGate({ scope, releaseId, collectionId, releaseTy
               </span>
             </label>
           )}
-          {needsWaiver && <p className="notice" style={{ marginBottom: 12 }}>{t('purchase.linkRefund')}</p>}
           <button className="btn" type="submit" disabled={cardBusy}>
             {cardBusy ? t('purchase.card.redirecting') : t('purchase.card.continue')}
           </button>

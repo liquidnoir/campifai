@@ -94,6 +94,15 @@ export default function TenthLanding() {
   const [tracks, setTracks] = useState([])
   const [settings, setSettings] = useState(null)
   const [hasAccess, setHasAccess] = useState(null)
+  const [price, setPrice] = useState(null) // prisen, som Stripe har den
+
+  useEffect(() => {
+    if (!release || !STRIPE_PRODUCTS[release.id]) return
+    fetch(`/api/price?releaseId=${release.id}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then(setPrice)
+      .catch(() => setPrice(null))
+  }, [release])
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session))
@@ -242,6 +251,10 @@ export default function TenthLanding() {
           {ready && !hasAccess && !onSale && <p className="tenth-soon">{x.soon}</p>}
           {onSale && !hasAccess && (
             <>
+              {price && (
+                <p className="tenth-price">{formatEur(price.cents, lang)} {price.taxIncluded ? x.inclVat : x.plusVat}</p>
+              )}
+              {price && !price.taxIncluded && <p className="notice">{x.vatNote}</p>}
               {rules && !STRIPE_PRODUCTS[release.id] && <p className="tenth-price">{x.priceFrom(formatEur(rules.minCents, lang), formatEur(rules.suggestedCents, lang))}</p>}
               <p className="notice">{x.delivery}</p>
               <p className="notice">{x.seller(operatorBlock())} <Link href="/terms#purchases" style={{ textDecoration: 'underline' }}>{x.terms}</Link></p>
