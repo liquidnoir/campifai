@@ -429,7 +429,7 @@ section { padding: 36px 0; }
 .tenth-switch button span { font-size: 13px; font-style: italic; }
 .tenth-switch button[aria-pressed="true"] { background: var(--paper); border-color: var(--paper); color: #130f0d; }
 .tenth .tenth-versions { margin-top: 72px; }
-.tenth-versions-grid { display: grid; gap: 28px 44px; margin-top: 20px; }
+.tenth-versions-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px 44px; margin-top: 20px; }
 @media (min-width: 720px) { .tenth-versions-grid { grid-template-columns: 1fr 1fr; } }
 .tenth-versions article { display: flex; flex-direction: column; align-items: flex-start; border-top: 1px solid #3b3227; padding-top: 16px; }
 .tenth-versions h3 { margin: 0 0 6px; font-size: 21px; line-height: 1.3; }
@@ -449,7 +449,7 @@ section { padding: 36px 0; }
 .tenth-seg-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tenth-map-note { max-width: 900px; margin: 6px auto 0; padding: 0 20px; font-size: 14px; color: var(--brass); }
 .tenth-dot { display: inline-block; width: 10px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--note); transform: rotate(-20deg); }
-.tenth .tenth-title { display: grid; gap: 20px 40px; padding-top: 32px; }
+.tenth .tenth-title { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 40px; padding-top: 32px; }
 .tenth h1 { font-size: clamp(52px, 11vw, 104px); line-height: 0.95; white-space: nowrap; letter-spacing: -0.02em; }
 .tenth-sub { margin: 14px 0 0; max-width: 30ch; font-size: clamp(19px, 2.6vw, 25px); line-height: 1.35; font-style: italic; color: var(--brass); }
 .tenth-version { display: inline-block; white-space: nowrap; font-style: normal; font-size: 0.7em; border: 1px solid currentColor; border-radius: 999px; padding: 0 0.55em; vertical-align: 0.1em; }
@@ -468,10 +468,10 @@ section { padding: 36px 0; }
 .tenth-mv-text strong { display: block; font-size: 19px; line-height: 1.3; }
 .tenth-mv-text span { color: #b3a68f; font-size: 15px; line-height: 1.45; }
 .tenth-mv-dur { font-size: 15px; color: var(--brass); font-variant-numeric: tabular-nums; }
-.tenth .tenth-story { display: grid; gap: 18px 48px; margin-top: 72px; }
+.tenth .tenth-story { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px 48px; margin-top: 72px; }
 .tenth h2 { font-size: clamp(26px, 4vw, 36px); line-height: 1.15; }
 .tenth-story p { margin: 0 0 1em; max-width: 58ch; }
-.tenth .tenth-buy { display: grid; gap: 28px 44px; margin-top: 64px; scroll-margin-top: 90px; }
+.tenth .tenth-buy { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px 44px; margin-top: 64px; scroll-margin-top: 90px; }
 .tenth-buy img { display: block; width: 100%; max-width: 420px; height: auto; }
 .tenth-buy ul { margin: 16px 0 18px; padding-left: 20px; }
 .tenth-buy li { margin-bottom: 6px; }
