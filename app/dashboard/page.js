@@ -961,7 +961,13 @@ export default function Dashboard() {
                       onChanged={() => loadAll(session.user.id)}
                     />
                   )}
-                  {IS_CLASSICAL && <ScoreUpload release={r} onChanged={() => loadAll(session.user.id)} />}
+                  {IS_CLASSICAL && (
+                    <ScoreUpload
+                      release={r}
+                      title={releaseTracks.length > 1 ? (releaseTracks.find((x) => !x.score_pdf_path)?.title || '') : ''}
+                      onChanged={() => loadAll(session.user.id)}
+                    />
+                  )}
                   <h4 style={{ fontSize: 14, margin: '24px 0 12px' }}>{t('dashboard.releases.tracksHeading')}</h4>
                   {releaseTracks.length === 0 && (
                     <p className="notice" style={{ marginBottom: 12 }}>{t('dashboard.releases.noTracksYet')}</p>
@@ -1085,7 +1091,7 @@ export default function Dashboard() {
                         {t('common.delete')}
                       </button>
                       {IS_CLASSICAL && (idx > 0 || tr.score_pdf_path) && (
-                        <ScoreUpload release={r} track={tr} onChanged={() => loadAll(session.user.id)} />
+                        <ScoreUpload release={r} track={tr} title={tr.title} onChanged={() => loadAll(session.user.id)} />
                       )}
                     </div>
                   ))}

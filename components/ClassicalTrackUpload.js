@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { useLanguage } from './LanguageProvider'
 import { controlStyle } from '../lib/shared'
 import { formatMb } from '../lib/bulkUpload'
-import { planClassicalSelection } from '../lib/classicalPlan'
+import { mergeIntoQueue, planClassicalSelection } from '../lib/classicalPlan'
 import { workLabel } from '../lib/works'
 
 // Upload af klassiske satser: MP3- og WAV-filer vælges samlet. En MP3 og en WAV med samme filnavn hører til samme sats.
@@ -41,15 +41,29 @@ export default function ClassicalTrackUpload({ release, artists, works, existing
     setMessage(null)
     const seen = new Set()
     for (const item of queue) for (const f of [item.mp3, item.wav]) if (f) seen.add(`${f.name}|${f.size}|${f.lastModified}`)
-    const { items, rejected } = planClassicalSelection({ files: chosen, slots: slotsLeft, maxBytes: maxMb * 1024 * 1024, seenKeys: seen })
+    // En enkelt fil, der mangler til et nummer i køen, optager ikke en ny plads
+    const slots = chosen.length === 1 && queue.some((it) => !it.mp3 || !it.wav) ? Math.max(1, slotsLeft) : slotsLeft
+    const { items, rejected } = planClassicalSelection({ files: chosen, slots, maxBytes: maxMb * 1024 * 1024, seenKeys: seen })
     const lines = rejected.map(describe).filter(Boolean)
     const overLimit = rejected.filter((r) => r.reason === 'limit').length
     if (overLimit > 0) lines.push(t('dashboard.bulk.skipped.limit', { count: overLimit, type: t(`type.${release.type}`), limit }))
     setNotes(lines)
-    setQueue((prev) => [
-      ...prev,
-      ...items.map((it) => ({ ...it, artistId: release.artist_id, workId: defaultWorkId, status: 'ready', error: '', stage: '' })),
-    ])
+    setQueue((prev) =>
+      mergeIntoQueue(prev, items.map((it) => ({ ...it, artistId: release.artist_id, workId: defaultWorkId, status: 'ready', error: '', stage: '' })))
+    )
+  }
+
+  // Vælg eller skift den ene fil på et nummer i køen
+  function pickFile(key, kind, event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    const problem = !new RegExp(`\\.${kind}$`, 'i').test(file.name)
+      ? t(kind === 'mp3' ? 'classical.upload.notMp3' : 'classical.upload.notWav', { name: file.name })
+      : file.size > maxMb * 1024 * 1024
+        ? describe({ file, reason: 'tooBig' })
+        : ''
+    update(key, problem ? { status: 'error', error: problem } : { [kind]: file, status: 'ready', error: '' })
   }
 
   const update = (key, patch) => setQueue((prev) => prev.map((it) => (it.key === key ? { ...it, ...patch } : it)))
@@ -173,12 +187,24 @@ export default function ClassicalTrackUpload({ release, artists, works, existing
               ✕
             </button>
           </div>
-          <div className="notice" style={{ marginTop: 6 }}>
-            {item.mp3 ? `MP3 · ${formatMb(item.mp3.size, lang)} MB` : <span style={{ color: 'var(--danger, #b8452b)' }}>{t('classical.upload.noMp3')}</span>}
-            {' · '}
-            {item.wav ? `WAV · ${formatMb(item.wav.size, lang)} MB` : t('classical.upload.noWav')}
-            {item.status === 'uploading' ? ` · ${item.stage || t('dashboard.bulk.statusUploading')}` : ''}
-          </div>
+          {['mp3', 'wav'].map((kind) => (
+            <div key={kind} style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+              <span className="notice" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                {item[kind] ? (
+                  `✓ ${kind.toUpperCase()}: ${item[kind].name} · ${formatMb(item[kind].size, lang)} MB`
+                ) : kind === 'mp3' ? (
+                  <span style={{ color: 'var(--danger, #b8452b)' }}>{t('classical.upload.noMp3')}</span>
+                ) : (
+                  t('classical.upload.noWav')
+                )}
+              </span>
+              <label className="btn ghost" style={{ cursor: 'pointer', flexShrink: 0 }}>
+                {t(`classical.upload.${item[kind] ? 'change' : 'choose'}`, { kind: kind.toUpperCase() })}
+                <input type="file" accept={kind === 'mp3' ? '.mp3,audio/mpeg' : '.wav,audio/wav,audio/x-wav'} disabled={busy} style={{ display: 'none' }} onChange={(e) => pickFile(item.key, kind, e)} />
+              </label>
+            </div>
+          ))}
+          {item.status === 'uploading' && <div className="notice" style={{ marginTop: 6 }}>{item.stage || t('dashboard.bulk.statusUploading')}</div>}
           {item.status === 'error' && <div className="error-msg" style={{ marginTop: 6 }}>{item.error}</div>}
         </div>
       ))}
