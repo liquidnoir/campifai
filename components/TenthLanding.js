@@ -289,7 +289,7 @@ export default function TenthLanding() {
       <section id="buy" className="tenth-buy">
         <img src="/the-tenth/cover.jpg" width="1400" height="1400" alt={x.coverAlt} loading="lazy" />
         <div className="tenth-buy-text">
-          <h2>{ready && hasAccess ? x.owned : x.buyHead} <span className="tenth-version">{hasB ? 'version A1 + B' : 'version A1'}</span></h2>
+          <h2>{ready && hasAccess ? x.owned : x.buyHead} <span className="tenth-version">{hasB ? 'version A + B' : 'version A'}</span></h2>
           <ul>
             {(hasB ? x.includesBoth : x.includes).map((line) => (
               <li key={line}>{line}</li>
