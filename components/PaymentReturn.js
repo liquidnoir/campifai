@@ -22,7 +22,7 @@ export default function PaymentReturn({ onConfirmed }) {
     params.delete('session_id')
     params.delete('canceled')
     const rest = params.toString()
-    window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : ''))
+    window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : '') + window.location.hash)
 
     if (canceled) {
       setState('canceled')

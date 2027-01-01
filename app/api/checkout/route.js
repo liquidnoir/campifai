@@ -127,8 +127,9 @@ export async function POST(req) {
           },
         },
       ],
-      success_url: `${origin}${path}?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}${path}?canceled=1`,
+      // Tilbage til købsafsnittet, hvor download og kvittering for betalingen står
+      success_url: `${origin}${path}?session_id={CHECKOUT_SESSION_ID}${productId ? '#buy' : ''}`,
+      cancel_url: `${origin}${path}?canceled=1${productId ? '#buy' : ''}`,
       client_reference_id: user.id,
       customer_email: user.email || undefined,
       locale,

@@ -203,7 +203,9 @@ export default function TenthLanding() {
             {active !== null && playing ? x.pause : x.listen}
           </button>
           {/* Uden login går købet over login eller oprettelse af konto og derfra tilbage hertil */}
-          {session === null ? (
+          {ready && hasAccess ? (
+            <a href="#buy" className="btn">{x.downloadCta}</a>
+          ) : session === null ? (
             <Link href={`/login${BUY_QUERY}`} className="btn ghost">{x.buy}</Link>
           ) : (
             <a href="#buy" className="btn ghost">{x.buy}</a>
