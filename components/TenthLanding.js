@@ -252,7 +252,8 @@ export default function TenthLanding() {
           {onSale && !hasAccess && (
             <>
               {price && (
-                <p className="tenth-price">{formatEur(price.cents, lang)} {price.taxIncluded ? x.inclVat : x.plusVat}</p>
+                <p className="tenth-price">{(price.cents / 100).toLocaleString(lang === 'da' ? 'da-DK' : 'en-IE', { style: 'currency', currency: 'EUR' })}
+                  {!price.taxIncluded && ` ${x.plusVat}`}</p>
               )}
               {price && !price.taxIncluded && <p className="notice">{x.vatNote}</p>}
               {rules && !STRIPE_PRODUCTS[release.id] && <p className="tenth-price">{x.priceFrom(formatEur(rules.minCents, lang), formatEur(rules.suggestedCents, lang))}</p>}
