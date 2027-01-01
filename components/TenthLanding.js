@@ -8,7 +8,6 @@ import BARS from '../lib/tenthBars.json'
 import { getAppSettings } from '../lib/appSettings'
 import { formatEur, getPricingRules } from '../lib/pricing'
 import { hasReleaseAccess } from '../lib/purchases'
-import { operatorBlock } from '../lib/siteInfo'
 import { formatClock } from '../lib/playerQueue'
 import { STRIPE_PRODUCTS } from '../lib/managedSales'
 import { useLanguage } from './LanguageProvider'
@@ -258,7 +257,6 @@ export default function TenthLanding() {
               {price && !price.taxIncluded && <p className="notice">{x.vatNote}</p>}
               {rules && !STRIPE_PRODUCTS[release.id] && <p className="tenth-price">{x.priceFrom(formatEur(rules.minCents, lang), formatEur(rules.suggestedCents, lang))}</p>}
               <p className="notice">{x.delivery}</p>
-              <p className="notice">{x.seller(operatorBlock())} <Link href="/terms#purchases" style={{ textDecoration: 'underline' }}>{x.terms}</Link></p>
               {session ? (
                 <PurchaseGate
                   scope="release"
