@@ -3,6 +3,10 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useLanguage } from './LanguageProvider'
 import { useConfirm } from './ConfirmProvider'
+import { controlStyle } from '../lib/shared'
+import { guessWorkForm } from '../lib/works'
+
+const FORM_OPTIONS = ['sonata', 'symphony', 'concerto', 'other']
 
 // Værker på en klassisk udgivelse: komponist, værktitel og katalognummer. Satserne (numrene) hører under et værk,
 // og det vælger man ved hvert nummer. Kun administratorer kan fremhæve et værk, så det dominerer forsiden.
@@ -16,6 +20,7 @@ export default function WorksEditor({ release, works, isAdmin, onChanged }) {
   const [composer, setComposer] = useState('')
   const [title, setTitle] = useState('')
   const [catalogue, setCatalogue] = useState('')
+  const [form, setForm] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [edits, setEdits] = useState({}) // { [workId]: { composer, title, catalogue } }
@@ -25,7 +30,7 @@ export default function WorksEditor({ release, works, isAdmin, onChanged }) {
   const dirty = (w) => {
     const e = edits[w.id]
     if (!e) return false
-    return ['composer', 'title', 'catalogue'].some((f) => e[f] !== undefined && e[f].trim() !== (w[f] || ''))
+    return ['composer', 'title', 'catalogue', 'form'].some((f) => e[f] !== undefined && e[f].trim() !== (w[f] || ''))
   }
 
   async function addWork(e) {
@@ -41,7 +46,7 @@ export default function WorksEditor({ release, works, isAdmin, onChanged }) {
     const position = works.reduce((max, w) => Math.max(max, w.position || 0), 0) + 1
     const { error: insertError } = await supabase
       .from('works')
-      .insert({ release_id: release.id, composer: c, title: ti, catalogue: catalogue.trim() || null, position })
+      .insert({ release_id: release.id, composer: c, title: ti, catalogue: catalogue.trim() || null, form: form || guessWorkForm(ti), position })
     setBusy(false)
     if (insertError) {
       setError(insertError.message)
@@ -50,6 +55,7 @@ export default function WorksEditor({ release, works, isAdmin, onChanged }) {
     setComposer('')
     setTitle('')
     setCatalogue('')
+    setForm('')
     onChanged()
   }
 
@@ -64,7 +70,7 @@ export default function WorksEditor({ release, works, isAdmin, onChanged }) {
     setBusy(true)
     const { error: updateError } = await supabase
       .from('works')
-      .update({ composer: c, title: ti, catalogue: value(w, 'catalogue').trim() || null })
+      .update({ composer: c, title: ti, catalogue: value(w, 'catalogue').trim() || null, form: value(w, 'form') || 'other' })
       .eq('id', w.id)
     setBusy(false)
     if (updateError) {
@@ -115,7 +121,7 @@ export default function WorksEditor({ release, works, isAdmin, onChanged }) {
   async function toggleFeatured(w) {
     setBusy(true)
     setError('')
-    const { error: rpcError } = await supabase.rpc('set_featured_work', { p_work_id: w.featured ? null : w.id })
+    const { error: rpcError } = await supabase.rpc('set_featured_work', { p_work_id: w.id, p_featured: !w.featured })
     setBusy(false)
     if (rpcError) {
       setError(rpcError.message)
@@ -148,6 +154,14 @@ export default function WorksEditor({ release, works, isAdmin, onChanged }) {
             <label>{t('works.catalogue')}</label>
             <input value={value(w, 'catalogue')} maxLength={60} onChange={(e) => setField(w, 'catalogue', e.target.value)} />
           </div>
+          <div className="field" style={{ margin: 0, flex: '1 1 130px' }}>
+            <label>{t('works.form')}</label>
+            <select style={controlStyle} value={value(w, 'form') || 'other'} onChange={(e) => setField(w, 'form', e.target.value)}>
+              {FORM_OPTIONS.map((f) => (
+                <option key={f} value={f}>{t(`works.form.${f}`)}</option>
+              ))}
+            </select>
+          </div>
           <button className="btn ghost" type="button" disabled={busy || !dirty(w)} onClick={() => saveWork(w)}>{t('common.save')}</button>
           {isAdmin && (
             <button className="btn ghost" type="button" disabled={busy} aria-pressed={w.featured} onClick={() => toggleFeatured(w)}>
@@ -170,6 +184,14 @@ export default function WorksEditor({ release, works, isAdmin, onChanged }) {
         <div className="field" style={{ margin: 0, flex: '1 1 120px' }}>
           <label htmlFor={`wk-n-${release.id}`}>{t('works.catalogue')}</label>
           <input id={`wk-n-${release.id}`} value={catalogue} maxLength={60} onChange={(e) => setCatalogue(e.target.value)} placeholder={t('works.cataloguePlaceholder')} />
+        </div>
+        <div className="field" style={{ margin: 0, flex: '1 1 130px' }}>
+          <label htmlFor={`wk-f-${release.id}`}>{t('works.form')}</label>
+          <select id={`wk-f-${release.id}`} style={controlStyle} value={form || guessWorkForm(title)} onChange={(e) => setForm(e.target.value)}>
+            {FORM_OPTIONS.map((f) => (
+              <option key={f} value={f}>{t(`works.form.${f}`)}</option>
+            ))}
+          </select>
         </div>
         <button className="btn" type="submit" disabled={busy}>{t('works.add')}</button>
       </form>

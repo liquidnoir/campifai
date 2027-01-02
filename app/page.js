@@ -12,6 +12,7 @@ import HeroImage from '../components/HeroImage'
 import EmptyState from '../components/EmptyState'
 import { GridSkeleton, ListSkeleton } from '../components/Skeletons'
 import ClassicalHome from '../components/ClassicalHome'
+import FormPager from '../components/FormPager'
 import dynamic from 'next/dynamic'
 import { IS_CLASSICAL, LANDING_RELEASE_ID } from '../lib/site'
 
@@ -80,7 +81,13 @@ function ArtistRow({ artist }) {
 
 // Hovedsiden og den klassiske side har hver sin forside (se lib/site.js)
 export default function Home() {
-  if (LANDING_RELEASE_ID) return <TenthLanding />
+  if (LANDING_RELEASE_ID) {
+    return (
+      <FormPager>
+        <TenthLanding />
+      </FormPager>
+    )
+  }
   return IS_CLASSICAL ? <ClassicalHome /> : <MainHome />
 }
 

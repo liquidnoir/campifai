@@ -498,3 +498,8 @@ section { padding: 36px 0; }
   .tenth-seg { padding-left: 6px; }
   .tenth .tenth-sub { margin-top: -4px; }
 }
+
+/* Fanerne mellem Den Tiende og værkstyperne på den klassiske forside */
+.c-pager { display: flex; gap: 8px; padding: 12px 20px 0; overflow-x: auto; scrollbar-width: none; max-width: 100%; box-sizing: border-box; }
+.c-pager::-webkit-scrollbar { display: none; }
+.c-pager .c-chip { text-decoration: none; white-space: nowrap; flex: 0 0 auto; }

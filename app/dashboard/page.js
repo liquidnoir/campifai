@@ -22,7 +22,7 @@ import BulkTrackUpload from '../../components/BulkTrackUpload'
 import ClassicalTrackUpload from '../../components/ClassicalTrackUpload'
 import WorksEditor from '../../components/WorksEditor'
 import ScoreUpload from '../../components/ScoreUpload'
-import { CLASSICAL_GENRE, CLASSICAL_MAX_UPLOAD_MB, IS_CLASSICAL } from '../../lib/site'
+import { CLASSICAL_GENRE, CLASSICAL_MAX_UPLOAD_MB, CLASSICAL_SITE_URL, IS_CLASSICAL } from '../../lib/site'
 import { checkClassicalFile, discardUploads, removeFull, uploadClassicalFiles } from '../../lib/classicalFiles'
 import { formatLabelFromPath, isVideoPath } from '../../lib/mediaFiles'
 import { isAudioFile } from '../../lib/bulkUpload'
@@ -617,6 +617,18 @@ export default function Dashboard() {
   }
 
   // Klassisk: uploader en hel sats (MP3 og evt. WAV i den private spand, preview i den offentlige) og opretter nummeret.
+  // Klassisk: opretter et nyt værk på udgivelsen (bruges, når en hel mappe eller nogle filer bliver til et værk)
+  async function createClassicalWork(release, { composer, title, catalogue, form }) {
+    const position = worksFor(release.id).reduce((max, w) => Math.max(max, w.position || 0), 0) + 1
+    const { data, error } = await supabase
+      .from('works')
+      .insert({ release_id: release.id, composer, title, catalogue: catalogue || null, form, position })
+      .select('id')
+      .single()
+    if (error) return { error: error.message }
+    return { id: data.id }
+  }
+
   async function uploadOneClassicalTrack(release, { mp3, wav, title, artistId, workId, slot }, onStage) {
     const problem = await checkClassicalFiles({ mp3, wav })
     if (problem) return { ok: false, message: problem }
@@ -1107,6 +1119,7 @@ export default function Dashboard() {
                       limit={limit}
                       maxMb={CLASSICAL_MAX_UPLOAD_MB}
                       uploadOne={(item, onStage) => uploadOneClassicalTrack(r, item, onStage)}
+                      createWork={(fields) => createClassicalWork(r, fields)}
                       onFinished={() => loadAll(session.user.id)}
                     />
                   ) : (
@@ -1167,6 +1180,9 @@ export default function Dashboard() {
                     placeholder={t('dashboard.releases.genrePlaceholder')}
                   />
                   <p className="notice" style={{ marginTop: 4 }}>{t('dashboard.releases.genreClassicalHint')}</p>
+                  <p className="notice" style={{ marginTop: 4 }}>
+                    <a href={`${CLASSICAL_SITE_URL}/dashboard`}>{t('dashboard.classicalLink')}</a>
+                  </p>
                 </>
               )}
             </div>
